@@ -1,4 +1,3 @@
-
 import os
 import hmac
 import hashlib
@@ -8,29 +7,28 @@ from flask import (
     Flask, render_template, request,
     redirect, url_for, session, flash
 )
-
 from werkzeug.security import generate_password_hash, check_password_hash
 import mysql.connector
 
 
 app = Flask(__name__)
 
-# 必ず授業用の独自キーを設定する
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "replace-this-secret")
-
-NAME_HASH_KEY = os.environ.get("NAME_HASH_KEY", "replace-this-name-key")
+# 環境変数から秘密鍵を取得（未設定時のみ開発用の仮値を使用）
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-secret-change-me")
+NAME_HASH_KEY = os.environ.get("NAME_HASH_KEY", "dev-name-key-change-me")
 
 
 # -----------------------------
-# MySQL接続
+# MySQL接続（環境変数対応）
 # -----------------------------
 
 def get_db():
     return mysql.connector.connect(
         host=os.environ.get("DB_HOST", "localhost"),
+        port=int(os.environ.get("DB_PORT", "3306")),
         user=os.environ.get("DB_USER", "root"),
-        password=os.environ.get("DB_PASSWORD", "H21kutsuna"),
-        database="security_lesson",
+        password=os.environ.get("DB_PASSWORD", ""),
+        database=os.environ.get("DB_NAME", "security_lesson"),
         charset="utf8mb4"
     )
 
@@ -102,9 +100,7 @@ def index():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-
     if request.method == "POST":
-
         name = request.form.get("name", "").strip()
         user_id = request.form.get("user_id", "").strip()
         password = request.form.get("password", "")
@@ -116,10 +112,8 @@ def register():
 
         try:
             team_no = int(team_no)
-
             if team_no not in range(1, 8):
                 raise ValueError
-
         except ValueError:
             flash("班番号は1～7で入力してください")
             return redirect(url_for("register"))
@@ -135,7 +129,6 @@ def register():
         cursor = con.cursor()
 
         try:
-            # プレースホルダーを使った安全なSQL
             cursor.execute("""
                 INSERT INTO students
                 (student_name_hash, user_id, password, team_no, fail_login)
@@ -146,9 +139,7 @@ def register():
                 password_hash,
                 team_no
             ))
-
             con.commit()
-
             flash("アカウントを登録しました！")
             return redirect(url_for("index"))
 
@@ -168,7 +159,6 @@ def register():
 
 @app.route("/login", methods=["POST"])
 def login():
-
     name = request.form.get("name", "").strip()
     user_id = request.form.get("user_id", "").strip()
     password = request.form.get("password", "")
@@ -181,35 +171,27 @@ def login():
     cursor = con.cursor(dictionary=True)
 
     try:
-        # 通常のログインは必ずパラメータ化する
         cursor.execute("""
             SELECT *
             FROM students
             WHERE student_name_hash = %s
             AND user_id = %s
         """, (hash_name(name), user_id))
-
         student = cursor.fetchone()
-
     finally:
         cursor.close()
         con.close()
 
-    # アカウントが存在しない
     if student is None:
         return render_template("failed.html")
 
-    # パスワードの照合
     if not check_password_hash(student["password"], password):
         return render_template("failed.html")
 
-    # 授業用のログイン失敗フラグ
     if student["fail_login"] == 1:
         return render_template("failed.html")
 
-    # ログイン成功
     session.clear()
-
     session["user_id"] = student["user_id"]
     session["name"] = name
     session["team_no"] = student["team_no"]
@@ -223,7 +205,6 @@ def login():
 
 @app.route("/mypage")
 def mypage():
-
     if "user_id" not in session:
         return redirect(url_for("index"))
 
@@ -241,11 +222,8 @@ def mypage():
 
 @app.route("/logout")
 def logout():
-
     session.clear()
-
     flash("ログアウトしました")
-
     return redirect(url_for("index"))
 
 
@@ -255,73 +233,43 @@ def logout():
 
 @app.route("/sqli", methods=["GET", "POST"])
 def sqli():
-
     result = None
     query_text = None
     vulnerable = False
 
     if request.method == "POST":
-
         username = request.form.get("username", "")
         password = request.form.get("password", "")
-
         mode = request.form.get("mode", "safe")
 
         if mode == "vulnerable":
-
-            # 授業専用の隔離されたDBだけで実行する
-            # 実際の生徒情報には接続しない
             query_text = (
                 "SELECT * FROM demo_users "
                 f"WHERE username = '{username}' "
                 f"AND password = '{password}'"
             )
-
             con = sqlite3.connect("sqli_lab.db")
             con.row_factory = sqlite3.Row
-
             try:
                 rows = con.execute(query_text).fetchall()
-
-                if rows:
-                    result = [
-                        dict(row) for row in rows
-                    ]
-                else:
-                    result = []
-
+                result = [dict(row) for row in rows] if rows else []
                 vulnerable = True
-
             except sqlite3.Error:
                 result = "SQLの構文エラーが発生しました"
-
             finally:
                 con.close()
-
         else:
-
-            # 安全なSQL処理
             query_text = (
                 "SELECT * FROM demo_users "
                 "WHERE username = ? AND password = ?"
             )
-
             con = sqlite3.connect("sqli_lab.db")
             con.row_factory = sqlite3.Row
-
             try:
-                rows = con.execute(
-                    query_text,
-                    (username, password)
-                ).fetchall()
-
-                result = [
-                    dict(row) for row in rows
-                ]
-
+                rows = con.execute(query_text, (username, password)).fetchall()
+                result = [dict(row) for row in rows]
             except sqlite3.Error:
                 result = "エラーが発生しました"
-
             finally:
                 con.close()
 
@@ -334,8 +282,6 @@ def sqli():
 
 
 if __name__ == "__main__":
-
-    # ローカルPCからのみアクセス可能
     app.run(
         host="127.0.0.1",
         port=5000,
