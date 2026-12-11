@@ -86,12 +86,51 @@ init_lab_db()
 # トップページ：ログイン
 # -----------------------------
 
-@app.route("/")
-def index():
-    if "user_id" in session:
-        return redirect(url_for("mypage"))
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "GET":
+        if "user_id" in session:
+            return redirect(url_for("mypage"))
+        return render_template("login.html")
 
-    return render_template("login.html")
+    name = request.form.get("name", "").strip()
+    user_id = request.form.get("user_id", "").strip()
+    password = request.form.get("password", "")
+
+    if not name or not user_id or not password:
+        flash("すべての項目を入力してください")
+        return redirect(url_for("index"))
+
+    con = get_db()
+    cursor = con.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT *
+            FROM students
+            WHERE student_name_hash = %s
+            AND user_id = %s
+        """, (hash_name(name), user_id))
+        student = cursor.fetchone()
+    finally:
+        cursor.close()
+        con.close()
+
+    if student is None:
+        return render_template("failed.html")
+
+    if not check_password_hash(student["password"], password):
+        return render_template("failed.html")
+
+    if student["fail_login"] == 1:
+        return render_template("failed.html")
+
+    session.clear()
+    session["user_id"] = student["user_id"]
+    session["name"] = name
+    session["team_no"] = student["team_no"]
+
+    return redirect(url_for("mypage"))
 
 
 # -----------------------------
