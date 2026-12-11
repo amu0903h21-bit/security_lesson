@@ -1,0 +1,220 @@
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #080d18;
+    color: #e5eaf4;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+
+.lab-container {
+    max-width: 1050px;
+    margin: auto;
+    padding: 25px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #263750;
+    padding: 20px 0;
+}
+
+.lab-logo {
+    font-weight: bold;
+    color: #57a9ff;
+    letter-spacing: 3px;
+}
+
+header a {
+    color: #70b5ff;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.lab-heading {
+    text-align: center;
+    padding: 65px 10px 40px;
+}
+
+.lab-heading span {
+    color: #36d5bd;
+    font-size: 11px;
+    letter-spacing: 4px;
+}
+
+.lab-heading h1 {
+    color: #69a9ff;
+    font-size: clamp(30px, 6vw, 48px);
+    margin: 20px 0;
+}
+
+.lab-heading p {
+    color: #9aa9c1;
+}
+
+.warning {
+    background: #342b14;
+    border: 1px solid #80652a;
+    color: #f3d58a;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+    font-size: 13px;
+}
+
+.lab-card, .result-card, .explanation {
+    background: #121e32;
+    border: 1px solid #2b3e5d;
+    border-radius: 15px;
+    padding: 30px;
+    margin-bottom: 25px;
+}
+
+.lab-card h2, .result-card h2, .explanation h2 {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin: 20px 0 9px;
+    color: #aabbd6;
+    font-size: 13px;
+}
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #394c6a;
+    border-radius: 7px;
+    background: #091426;
+    color: white;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border-color: #55a5ff;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 25px;
+    background: linear-gradient(120deg, #276be0, #6550d7);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(1.2);
+}
+
+.result-card {
+    animation: resultAppear 0.5s ease;
+}
+
+@keyframes resultAppear {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.result-card h3 {
+    font-size: 14px;
+    margin: 25px 0 12px;
+    color: #a8bfe1;
+}
+
+.result-card pre {
+    background: #080e1a;
+    border: 1px solid #344a69;
+    border-radius: 8px;
+    padding: 17px;
+    color: #8bc8ff;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}
+
+.vulnerable-label, .safe-label {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.vulnerable-label {
+    background: #541923;
+    color: #ff8190;
+}
+
+.safe-label {
+    background: #12453d;
+    color: #67e5bd;
+}
+
+.success {
+    color: #54e2ad;
+    margin-bottom: 15px;
+}
+
+.error {
+    color: #ff6579;
+}
+
+.record {
+    background: #0a1627;
+    padding: 15px;
+    border-left: 3px solid #55aaff;
+    margin: 10px 0;
+    line-height: 2;
+    font-size: 13px;
+}
+
+.explanation > div {
+    padding: 18px;
+    background: #0a1627;
+    margin-top: 15px;
+    border-radius: 8px;
+}
+
+.explanation h3 {
+    color: #72b4ff;
+    margin-bottom: 10px;
+}
+
+.explanation p {
+    color: #9aacc7;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+@media(max-width: 600px) {
+    .lab-container {
+        padding: 15px;
+    }
+
+    .lab-card, .result-card, .explanation {
+        padding: 20px;
+    }
+
+    header {
+        gap: 15px;
+    }
+}
