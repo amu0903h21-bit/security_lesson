@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Login</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <div class="form-box">
+
+        <div class="logo">情科生徒ログイン</div>
+
+        <h1>ログイン</h1>
+        <p class="subtitle">アカウントにログインしてください</p>
+
+        {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="notice">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        <form action="/login" method="POST">
+
+            <label>名前</label>
+            <input type="text" name="name" placeholder="名前" required>
+
+            <label>ユーザID</label>
+            <input type="text" name="user_id" placeholder="User ID" required>
+
+            <label>パスワード</label>
+            <input type="password" name="password" placeholder="Password" required>
+
+            <button type="submit">ログイン</button>
+
+        </form>
+
+        <div class="links">
+            <a href="/register">新規アカウント登録</a>
+        </div>
+
+        <div class="lab-link">
+            <a href="/sqli">SQLインジェクション体験はこちら →</a>
+        </div>
+
+    </div>
+
+</div>
+
+<script src="/static/js/script.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Page</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <div class="form-box mypage">
+
+        <div class="logo">SECURITY SYSTEM</div>
+
+        <div class="success-icon">✓</div>
+
+        <h1>ログイン成功！</h1>
+
+        <p class="subtitle">マイページへようこそ</p>
+
+        <div class="user-card">
+
+            <div class="user-item">
+                <span>NAME</span>
+                <strong>{{ name }}</strong>
+            </div>
+
+            <div class="user-item">
+                <span>USER ID</span>
+                <strong>{{ user_id }}</strong>
+            </div>
+
+            <div class="user-item">
+                <span>TEAM</span>
+                <strong>{{ team_no }}班</strong>
+            </div>
+
+        </div>
+
+        <div class="security-status">
+            <span>●</span> 認証に成功しました
+        </div>
+
+        <a href="/logout" class="button-link">ログアウト</a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

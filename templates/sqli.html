@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Injection Lab</title>
+    <link rel="stylesheet" href="/static/css/sqli.css">
+</head>
+<body>
+
+<div class="lab-container">
+
+    <header>
+        <div class="lab-logo">CYBER SECURITY LAB</div>
+        <a href="/">ログイン画面へ戻る</a>
+    </header>
+
+    <main>
+
+        <div class="lab-heading">
+            <span>EDUCATIONAL ENVIRONMENT</span>
+            <h1>SQLインジェクション体験室</h1>
+            <p>SQLインジェクションの仕組みを体験しよう</p>
+        </div>
+
+        <div class="warning">
+            ※ このページは架空のアカウントを使用する授業専用環境です。
+        </div>
+
+        <section class="lab-card">
+
+            <h2>架空のログイン画面</h2>
+
+            <form method="POST">
+
+                <label>ユーザ名</label>
+                <input type="text" name="username"
+                       placeholder="student01" required>
+
+                <label>パスワード</label>
+                <input type="text" name="password"
+                       placeholder="demo123" required>
+
+                <label>処理方式</label>
+
+                <select name="mode">
+                    <option value="safe">安全なSQL処理</option>
+                    <option value="vulnerable">脆弱なSQL処理（実験用）</option>
+                </select>
+
+                <button type="submit">ログインを実行</button>
+
+            </form>
+
+        </section>
+
+        {% if result is not none %}
+
+        <section class="result-card">
+
+            <h2>実行結果</h2>
+
+            {% if vulnerable %}
+            <div class="vulnerable-label">VULNERABLE MODE</div>
+            {% else %}
+            <div class="safe-label">SAFE MODE</div>
+            {% endif %}
+
+            <h3>実行したSQL</h3>
+
+            <pre>{{ query_text }}</pre>
+
+            <h3>データベースからの応答</h3>
+
+            {% if result is string %}
+
+                <p class="error">{{ result }}</p>
+
+            {% elif result %}
+
+                <p class="success">ログイン結果：一致するレコードが見つかりました</p>
+
+                {% for row in result %}
+                <div class="record">
+                    ID：{{ row.id }}<br>
+                    ユーザ名：{{ row.username }}
+                </div>
+                {% endfor %}
+
+            {% else %}
+
+                <p class="error">ログイン失敗：一致するレコードはありません</p>
+
+            {% endif %}
+
+        </section>
+
+        {% endif %}
+
+        <section class="explanation">
+
+            <h2>学習ポイント</h2>
+
+            <div>
+                <h3>SAFE MODE</h3>
+                <p>
+                    プレースホルダーを利用し、
+                    入力された文字をSQL命令と区別して処理します。
+                </p>
+            </div>
+
+            <div>
+                <h3>VULNERABLE MODE</h3>
+                <p>
+                    入力値をSQL文に直接連結するため、
+                    入力内容によってSQL文の意味が変わる可能性があります。
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>
