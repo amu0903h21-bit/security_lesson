@@ -4,137 +4,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ユーザー管理</title>
+
+    <title>管理者ダッシュボード</title>
+
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/admin.css') }}">
 </head>
+
 <body>
 
-<div class="dashboard">
+    <main class="admin-container">
 
-    <header>
-        <div>
-            <h1>Admin Dashboard</h1>
-            <p>ユーザー管理システム</p>
-        </div>
+        <header class="admin-header">
+            <div>
+                <h1>Admin Dashboard</h1>
+                <p>ユーザー管理システム</p>
+            </div>
 
-        <form method="POST" action="{{ url_for('admin_logout') }}">
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token }}">
-            <button class="logout-button" type="submit">
-                ログアウト
-            </button>
-        </form>
-    </header>
+            <form action="{{ url_for('admin_logout') }}" method="POST">
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token }}"
+                >
+                <button type="submit" class="logout-button">
+                    ログアウト
+                </button>
+            </form>
+        </header>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <div class="message">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
 
-    <section class="stats">
-        <div class="stat-card">
-            <span>登録ユーザー数</span>
-            <strong>{{ students|length }}</strong>
-        </div>
+        <!-- メッセージ表示 -->
 
-        <div class="stat-card">
-            <span>ログイン可能</span>
-            <strong>
-                {{ students|selectattr('fail_login', 'equalto', 0)|list|length }}
-            </strong>
-        </div>
-
-        <div class="stat-card">
-            <span>ログイン停止</span>
-            <strong>
-                {{ students|selectattr('fail_login', 'equalto', 1)|list|length }}
-            </strong>
-        </div>
-    </section>
-
-    <section class="user-section">
-
-        <h2>ユーザー一覧</h2>
-
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ユーザーID</th>
-                        <th>班番号</th>
-                        <th>状態</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {% for student in students %}
-                    <tr>
-                        <td>{{ student.user_id }}</td>
-
-                        <td>{{ student.team_no }}班</td>
-
-                        <td>
-                            {% if student.fail_login == 1 %}
-                                <span class="status stopped">
-                                    ログイン停止
-                                </span>
-                            {% else %}
-                                <span class="status active">
-                                    ログイン可能
-                                </span>
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            <form method="POST"
-                                  action="{{ url_for('admin_update') }}"
-                                  class="action-form">
-
-                                <input type="hidden"
-                                       name="csrf_token"
-                                       value="{{ csrf_token }}">
-
-                                <input type="hidden"
-                                       name="user_id"
-                                       value="{{ student.user_id }}">
-
-                                {% if student.fail_login == 1 %}
-                                    <button type="submit"
-                                            name="action"
-                                            value="allow"
-                                            class="allow-button">
-                                        ログイン許可
-                                    </button>
-                                {% else %}
-                                    <button type="submit"
-                                            name="action"
-                                            value="block"
-                                            class="block-button">
-                                        ログイン停止
-                                    </button>
-                                {% endif %}
-
-                            </form>
-                        </td>
-                    </tr>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <p>{{ message }}</p>
                     {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-                    {% if not students %}
-                    <tr>
-                        <td colspan="4">ユーザーが登録されていません</td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-        </div>
 
-    </section>
+        <!-- 統計情報 -->
 
-</div>
+        <section class="summary">
+
+            <div class="summary-card">
+                <span>登録ユーザー数</span>
+                <strong>{{ students|length }}</strong>
+            </div>
+
+            <div class="summary-card">
+                <span>ログイン許可中</span>
+                <strong>
+                    {{ students|selectattr('fail_login', 'equalto', 0)|list|length }}
+                </strong>
+            </div>
+
+            <div class="summary-card">
+                <span>ログイン停止中</span>
+                <strong>
+                    {{ students|selectattr('fail_login', 'equalto', 1)|list|length }}
+                </strong>
+            </div>
+
+        </section>
+
+
+        <!-- ユーザー一覧 -->
+
+        <section class="user-section">
+
+            <div class="section-heading">
+                <h2>ユーザー管理</h2>
+                <p>ログイン許可・停止を管理できます。</p>
+            </div>
+
+
+            {% if students %}
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>ユーザーID</th>
+                                <th>チーム番号</th>
+                                <th>ログイン状態</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for student in students %}
+
+                                <tr>
+
+                                    <td>{{ student.id }}</td>
+
+                                    <td>{{ student.user_id }}</td>
+
+                                    <td>
+                                        Team {{ student.team_no }}
+                                    </td>
+
+
+                                    <td>
+
+                                        {% if student.fail_login == 1 %}
+
+                                            <span class="status stopped">
+                                                ログイン停止中
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="status active">
+                                                ログイン許可中
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <form
+                                            action="{{ url_for('admin_update') }}"
+                                            method="POST"
+                                            class="action-form"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token }}"
+                                            >
+
+                                            <input
+                                                type="hidden"
+                                                name="student_id"
+                                                value="{{ student.id }}"
+                                            >
+
+
+                                            {% if student.fail_login == 1 %}
+
+                                                <button
+                                                    type="submit"
+                                                    name="action"
+                                                    value="allow"
+                                                    class="allow-button"
+                                                >
+                                                    ログイン許可
+                                                </button>
+
+                                            {% else %}
+
+                                                <button
+                                                    type="submit"
+                                                    name="action"
+                                                    value="block"
+                                                    class="block-button"
+                                                    onclick="return confirm('このユーザーのログインを停止しますか？');"
+                                                >
+                                                    ログイン停止
+                                                </button>
+
+                                            {% endif %}
+
+                                        </form>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <p class="empty-message">
+                    登録されているユーザーはいません。
+                </p>
+
+            {% endif %}
+
+        </section>
+
+
+        <footer class="admin-footer">
+            <p>Administrator Management System</p>
+        </footer>
+
+    </main>
 
 </body>
 </html>
