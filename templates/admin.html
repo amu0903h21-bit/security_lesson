@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ユーザー管理</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <header>
+        <div>
+            <h1>Admin Dashboard</h1>
+            <p>ユーザー管理システム</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_logout') }}">
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+            <button class="logout-button" type="submit">
+                ログアウト
+            </button>
+        </form>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="stats">
+        <div class="stat-card">
+            <span>登録ユーザー数</span>
+            <strong>{{ students|length }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>ログイン可能</span>
+            <strong>
+                {{ students|selectattr('fail_login', 'equalto', 0)|list|length }}
+            </strong>
+        </div>
+
+        <div class="stat-card">
+            <span>ログイン停止</span>
+            <strong>
+                {{ students|selectattr('fail_login', 'equalto', 1)|list|length }}
+            </strong>
+        </div>
+    </section>
+
+    <section class="user-section">
+
+        <h2>ユーザー一覧</h2>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ユーザーID</th>
+                        <th>班番号</th>
+                        <th>状態</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student.user_id }}</td>
+
+                        <td>{{ student.team_no }}班</td>
+
+                        <td>
+                            {% if student.fail_login == 1 %}
+                                <span class="status stopped">
+                                    ログイン停止
+                                </span>
+                            {% else %}
+                                <span class="status active">
+                                    ログイン可能
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <form method="POST"
+                                  action="{{ url_for('admin_update') }}"
+                                  class="action-form">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token }}">
+
+                                <input type="hidden"
+                                       name="user_id"
+                                       value="{{ student.user_id }}">
+
+                                {% if student.fail_login == 1 %}
+                                    <button type="submit"
+                                            name="action"
+                                            value="allow"
+                                            class="allow-button">
+                                        ログイン許可
+                                    </button>
+                                {% else %}
+                                    <button type="submit"
+                                            name="action"
+                                            value="block"
+                                            class="block-button">
+                                        ログイン停止
+                                    </button>
+                                {% endif %}
+
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% if not students %}
+                    <tr>
+                        <td colspan="4">ユーザーが登録されていません</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+</div>
+
+</body>
+</html>

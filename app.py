@@ -1,63 +1,103 @@
+
 import os
 import hmac
 import hashlib
 import sqlite3
+import secrets
+from functools import wraps
 
-from flask import (
-    Flask, render_template, request,
-    redirect, url_for, session, flash
-)
-from werkzeug.security import generate_password_hash, check_password_hash
 import mysql.connector
 
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    session,
+    flash
+)
+
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
+
+
+# ==========================================
+# Flaskの基本設定
+# ==========================================
 
 app = Flask(__name__)
 
-# 環境変数から秘密鍵を取得（未設定時のみ開発用の仮値を使用）
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-secret-change-me")
-NAME_HASH_KEY = os.environ.get("NAME_HASH_KEY", "dev-name-key-change-me")
+app.secret_key = os.environ.get(
+    "FLASK_SECRET_KEY",
+    "dev-secret-change-me"
+)
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=(
+        os.environ.get("COOKIE_SECURE", "false").lower() == "true"
+    )
+)
 
 
-# -----------------------------
-# MySQL接続（環境変数対応）
-# -----------------------------
+# ==========================================
+# 名前のハッシュ化に使用する秘密鍵
+# ==========================================
+
+NAME_HASH_KEY = os.environ.get(
+    "NAME_HASH_KEY",
+    "dev-name-key-change-me"
+)
+
+
+def hash_name(name):
+    """
+    名前をHMAC-SHA256でハッシュ化する
+    """
+
+    return hmac.new(
+        NAME_HASH_KEY.encode("utf-8"),
+        name.strip().encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+
+# ==========================================
+# MySQLデータベース接続
+# ==========================================
 
 def get_db():
-    raw_port = os.environ.get("DB_PORT", "3306").strip()
-    port = int(raw_port) if raw_port else 3306
+    """
+    Renderの環境変数からMySQLに接続する
+    """
 
     return mysql.connector.connect(
-        host=os.environ.get("DB_HOST", "localhost"),
-        port=port,
-        user=os.environ.get("DB_USER", "root"),
-        password=os.environ.get("DB_PASSWORD", ""),
-        database=os.environ.get("DB_NAME", "security_lesson"),
+        host=os.environ.get("DB_HOST"),
+        port=int(os.environ.get("DB_PORT", 3306)),
+        user=os.environ.get("DB_USER"),
+        password=os.environ.get("DB_PASSWORD"),
+        database=os.environ.get("DB_NAME"),
         charset="utf8mb4",
         ssl_disabled=False
     )
 
 
-# -----------------------------
-# 生徒名のハッシュ化
-# -----------------------------
-
-def hash_name(name):
-    return hmac.new(
-        NAME_HASH_KEY.encode("utf-8"),
-        name.encode("utf-8"),
-        hashlib.sha256
-    ).hexdigest()
-
-
-# -----------------------------
-# SQLインジェクション体験用DB
-# 実際の生徒DBとは完全に分離
-# -----------------------------
+# ==========================================
+# SQLインジェクション学習用SQLiteデータベース
+# ==========================================
 
 def init_lab_db():
-    con = sqlite3.connect("sqli_lab.db")
+    """
+    SQLインジェクション学習専用のSQLiteデータベースを作成する
+    """
 
-    con.execute("""
+    conn = sqlite3.connect("sqli_lab.db")
+
+    conn.execute("""
         CREATE TABLE IF NOT EXISTS demo_users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL,
@@ -65,231 +105,519 @@ def init_lab_db():
         )
     """)
 
-    count = con.execute(
-        "SELECT COUNT(*) FROM demo_users"
-    ).fetchone()[0]
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM demo_users")
+    count = cursor.fetchone()[0]
 
     if count == 0:
-        con.executemany(
-            "INSERT INTO demo_users (username, password) VALUES (?, ?)",
-            [
-                ("student01", "demo123"),
-                ("student02", "demo456"),
-                ("teacher", "lesson789")
-            ]
+        demo_users = [
+            ("student01", "demo123"),
+            ("student02", "demo456"),
+            ("teacher", "lesson789")
+        ]
+
+        conn.executemany(
+            """
+            INSERT INTO demo_users (username, password)
+            VALUES (?, ?)
+            """,
+            demo_users
         )
 
-    con.commit()
-    con.close()
+    conn.commit()
+    conn.close()
 
 
-init_lab_db()
+# ==========================================
+# CSRF対策
+# ==========================================
+
+def get_csrf_token():
+    """
+    セッションにCSRFトークンを作成する
+    """
+
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+
+    return session["csrf_token"]
 
 
-# -----------------------------
-# トップページ（ログイン画面）
-# -----------------------------
+def verify_csrf_token():
+    """
+    フォームから送信されたCSRFトークンを確認する
+    """
 
-@app.route("/", methods=["GET"])
+    token = request.form.get("csrf_token", "")
+    session_token = session.get("csrf_token", "")
+
+    if not token or not session_token:
+        return False
+
+    return hmac.compare_digest(token, session_token)
+
+
+# ==========================================
+# 管理者専用ページのアクセス制限
+# ==========================================
+
+def admin_required(func):
+    """
+    管理者としてログインしている場合のみアクセスを許可する
+    """
+
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+
+        if session.get("is_admin") is not True:
+            flash("管理者としてログインしてください。")
+            return redirect(url_for("admin_login"))
+
+        return func(*args, **kwargs)
+
+    return wrapper
+
+
+# ==========================================
+# 通常ユーザー：ログイン画面
+# ==========================================
+
+@app.route("/")
 def index():
-    if "user_id" in session:
-        return redirect(url_for("mypage"))
+
     return render_template("login.html")
 
 
-# -----------------------------
-# ログイン処理
-# -----------------------------
+# ==========================================
+# 通常ユーザー：ログイン処理
+# ==========================================
 
-@app.route("/login", methods=["GET", "POST"])
+@app.route("/login", methods=["POST"])
 def login():
-    if request.method == "GET":
-        if "user_id" in session:
-            return redirect(url_for("mypage"))
-        return render_template("login.html")
 
     name = request.form.get("name", "").strip()
     user_id = request.form.get("user_id", "").strip()
     password = request.form.get("password", "")
 
     if not name or not user_id or not password:
-        flash("すべての項目を入力してください")
+        flash("すべての項目を入力してください。")
         return redirect(url_for("index"))
 
-    con = get_db()
-    cursor = con.cursor(dictionary=True)
+    name_hash = hash_name(name)
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
 
     try:
-        cursor.execute("""
-            SELECT *
+
+        cursor.execute(
+            """
+            SELECT
+                student_name_hash,
+                user_id,
+                password,
+                team_no,
+                fail_login
             FROM students
             WHERE student_name_hash = %s
             AND user_id = %s
-        """, (hash_name(name), user_id))
-        student = cursor.fetchone()
+            """,
+            (name_hash, user_id)
+        )
+
+        user = cursor.fetchone()
+
     finally:
         cursor.close()
-        con.close()
+        conn.close()
 
-    if student is None:
-        return render_template("failed.html")
+    if user is None:
+        flash("名前またはユーザーIDが正しくありません。")
+        return redirect(url_for("index"))
 
-    if not check_password_hash(student["password"], password):
-        return render_template("failed.html")
+    if not check_password_hash(user["password"], password):
+        flash("パスワードが正しくありません。")
+        return redirect(url_for("index"))
 
-    if student["fail_login"] == 1:
+    # 管理者によってログイン停止されている場合
+    if user["fail_login"] == 1:
         return render_template("failed.html")
 
     session.clear()
-    session["user_id"] = student["user_id"]
+
+    session["user_id"] = user["user_id"]
     session["name"] = name
-    session["team_no"] = student["team_no"]
+    session["team_no"] = user["team_no"]
+
+    flash("ログインしました！")
 
     return redirect(url_for("mypage"))
 
 
-# -----------------------------
-# 新規登録
-# -----------------------------
+# ==========================================
+# 通常ユーザー：新規登録
+# ==========================================
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        user_id = request.form.get("user_id", "").strip()
-        password = request.form.get("password", "")
-        team_no = request.form.get("team_no", "")
 
-        if not name or not user_id or not password:
-            flash("すべての項目を入力してください")
-            return redirect(url_for("register"))
+    if request.method == "GET":
+        return render_template("register.html")
 
-        try:
-            team_no = int(team_no)
-            if team_no not in range(1, 8):
-                raise ValueError
-        except ValueError:
-            flash("班番号は1～7で入力してください")
-            return redirect(url_for("register"))
+    name = request.form.get("name", "").strip()
+    user_id = request.form.get("user_id", "").strip()
+    password = request.form.get("password", "")
+    team_no = request.form.get("team_no", "")
 
-        if len(password) < 8:
-            flash("パスワードは8文字以上にしてください")
-            return redirect(url_for("register"))
+    if not name or not user_id or not password or not team_no:
+        flash("すべての項目を入力してください。")
+        return redirect(url_for("register"))
 
-        name_hash = hash_name(name)
-        password_hash = generate_password_hash(password)
+    if len(password) < 8:
+        flash("パスワードは8文字以上にしてください。")
+        return redirect(url_for("register"))
 
-        con = get_db()
-        cursor = con.cursor()
+    try:
+        team_no = int(team_no)
+    except ValueError:
+        flash("チーム番号が正しくありません。")
+        return redirect(url_for("register"))
 
-        try:
-            cursor.execute("""
-                INSERT INTO students
-                (student_name_hash, user_id, password, team_no, fail_login)
-                VALUES (%s, %s, %s, %s, 0)
-            """, (
+    if team_no < 1 or team_no > 7:
+        flash("チーム番号は1〜7の範囲で入力してください。")
+        return redirect(url_for("register"))
+
+    name_hash = hash_name(name)
+    password_hash = generate_password_hash(password)
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        cursor.execute(
+            """
+            INSERT INTO students (
+                student_name_hash,
+                user_id,
+                password,
+                team_no,
+                fail_login
+            )
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (
                 name_hash,
                 user_id,
                 password_hash,
-                team_no
-            ))
-            con.commit()
-            flash("アカウントを登録しました！")
-            return redirect(url_for("index"))
+                team_no,
+                0
+            )
+        )
 
-        except mysql.connector.IntegrityError:
-            flash("このユーザIDは既に使用されています")
+        conn.commit()
 
-        finally:
-            cursor.close()
-            con.close()
+    except mysql.connector.IntegrityError:
 
-    return render_template("register.html")
+        flash("そのユーザーIDはすでに使用されています。")
+        return redirect(url_for("register"))
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    flash("新規登録が完了しました！")
+
+    return redirect(url_for("index"))
 
 
-# -----------------------------
-# マイページ
-# -----------------------------
+# ==========================================
+# 通常ユーザー：マイページ
+# ==========================================
 
 @app.route("/mypage")
 def mypage():
+
     if "user_id" not in session:
+        flash("ログインしてください。")
         return redirect(url_for("index"))
 
     return render_template(
         "mypage.html",
-        name=session["name"],
-        user_id=session["user_id"],
-        team_no=session["team_no"]
+        name=session.get("name"),
+        user_id=session.get("user_id"),
+        team_no=session.get("team_no")
     )
 
 
-# -----------------------------
-# ログアウト
-# -----------------------------
+# ==========================================
+# 通常ユーザー：ログアウト
+# ==========================================
 
 @app.route("/logout")
 def logout():
+
     session.clear()
-    flash("ログアウトしました")
+
+    flash("ログアウトしました。")
+
     return redirect(url_for("index"))
 
 
-# -----------------------------
-# SQLインジェクション体験ページ
-# -----------------------------
+# ==========================================
+# SQLインジェクション学習ページ
+# ==========================================
 
 @app.route("/sqli", methods=["GET", "POST"])
 def sqli():
+
     result = None
-    query_text = None
-    vulnerable = False
+    error = None
+
+    mode = request.values.get("mode", "safe")
 
     if request.method == "POST":
+
         username = request.form.get("username", "")
         password = request.form.get("password", "")
-        mode = request.form.get("mode", "safe")
 
-        if mode == "vulnerable":
-            query_text = (
-                "SELECT * FROM demo_users "
-                f"WHERE username = '{username}' "
-                f"AND password = '{password}'"
-            )
-            con = sqlite3.connect("sqli_lab.db")
-            con.row_factory = sqlite3.Row
-            try:
-                rows = con.execute(query_text).fetchall()
-                result = [dict(row) for row in rows] if rows else []
-                vulnerable = True
-            except sqlite3.Error:
-                result = "SQLの構文エラーが発生しました"
-            finally:
-                con.close()
-        else:
-            query_text = (
-                "SELECT * FROM demo_users "
-                "WHERE username = ? AND password = ?"
-            )
-            con = sqlite3.connect("sqli_lab.db")
-            con.row_factory = sqlite3.Row
-            try:
-                rows = con.execute(query_text, (username, password)).fetchall()
-                result = [dict(row) for row in rows]
-            except sqlite3.Error:
-                result = "エラーが発生しました"
-            finally:
-                con.close()
+        conn = sqlite3.connect("sqli_lab.db")
+        cursor = conn.cursor()
+
+        try:
+
+            if mode == "vulnerable":
+
+                # 学習用：脆弱なSQLの例
+                # 実際のユーザー情報データベースには接続しない
+
+                query = (
+                    "SELECT * FROM demo_users "
+                    "WHERE username = '" + username +
+                    "' AND password = '" + password + "'"
+                )
+
+                cursor.execute(query)
+
+            else:
+
+                # 安全なSQL：プレースホルダーを使用
+
+                cursor.execute(
+                    """
+                    SELECT *
+                    FROM demo_users
+                    WHERE username = ?
+                    AND password = ?
+                    """,
+                    (username, password)
+                )
+
+            user = cursor.fetchone()
+
+            if user:
+                result = "ログイン成功"
+            else:
+                result = "ログイン失敗"
+
+        except sqlite3.Error:
+            error = "SQLの実行中にエラーが発生しました。"
+
+        finally:
+            cursor.close()
+            conn.close()
 
     return render_template(
         "sqli.html",
         result=result,
-        query_text=query_text,
-        vulnerable=vulnerable
+        error=error,
+        mode=mode
     )
 
 
+# ==========================================
+# 管理者：ログイン画面
+# ==========================================
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+
+    if request.method == "GET":
+
+        return render_template(
+            "admin_login.html",
+            csrf_token=get_csrf_token()
+        )
+
+    if not verify_csrf_token():
+        flash("不正なリクエストです。")
+        return redirect(url_for("admin_login"))
+
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+
+    admin_username = os.environ.get("ADMIN_USERNAME", "")
+    admin_password_hash = os.environ.get("ADMIN_PASSWORD_HASH", "")
+
+    # Renderの環境変数が設定されていない場合
+    if not admin_username or not admin_password_hash:
+        flash("管理者の環境変数が設定されていません。")
+        return redirect(url_for("admin_login"))
+
+    username_ok = hmac.compare_digest(
+        username,
+        admin_username
+    )
+
+    password_ok = check_password_hash(
+        admin_password_hash,
+        password
+    )
+
+    if username_ok and password_ok:
+
+        session.clear()
+
+        session["is_admin"] = True
+        session["csrf_token"] = secrets.token_hex(32)
+
+        flash("管理者としてログインしました。")
+
+        return redirect(url_for("admin"))
+
+    flash("管理者IDまたはパスワードが違います。")
+
+    return redirect(url_for("admin_login"))
+
+
+# ==========================================
+# 管理者：管理画面
+# ==========================================
+
+@app.route("/admin")
+@admin_required
+def admin():
+
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+
+        cursor.execute(
+            """
+            SELECT
+                id,
+                user_id,
+                team_no,
+                fail_login
+            FROM students
+            ORDER BY id ASC
+            """
+        )
+
+        students = cursor.fetchall()
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return render_template(
+        "admin.html",
+        students=students,
+        csrf_token=get_csrf_token()
+    )
+
+
+# ==========================================
+# 管理者：ユーザーのログイン許可・停止
+# ==========================================
+
+@app.route("/admin/update", methods=["POST"])
+@admin_required
+def admin_update():
+
+    if not verify_csrf_token():
+        flash("不正なリクエストです。")
+        return redirect(url_for("admin"))
+
+    student_id = request.form.get("student_id", "")
+    action = request.form.get("action", "")
+
+    try:
+        student_id = int(student_id)
+    except ValueError:
+        flash("ユーザーIDが正しくありません。")
+        return redirect(url_for("admin"))
+
+    # 許可された操作だけを受け付ける
+    if action == "allow":
+        fail_login = 0
+
+    elif action == "block":
+        fail_login = 1
+
+    else:
+        flash("不正な操作です。")
+        return redirect(url_for("admin"))
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        cursor.execute(
+            """
+            UPDATE students
+            SET fail_login = %s
+            WHERE id = %s
+            """,
+            (fail_login, student_id)
+        )
+
+        conn.commit()
+
+        if cursor.rowcount == 0:
+            flash("対象のユーザーが見つかりませんでした。")
+        elif fail_login == 0:
+            flash("ユーザーのログインを許可しました。")
+        else:
+            flash("ユーザーのログインを停止しました。")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return redirect(url_for("admin"))
+
+
+# ==========================================
+# 管理者：ログアウト
+# ==========================================
+
+@app.route("/admin/logout", methods=["POST"])
+@admin_required
+def admin_logout():
+
+    if not verify_csrf_token():
+        flash("不正なリクエストです。")
+        return redirect(url_for("admin"))
+
+    session.clear()
+
+    flash("管理者からログアウトしました。")
+
+    return redirect(url_for("admin_login"))
+
+
+# ==========================================
+# アプリ起動
+# ==========================================
+
 if __name__ == "__main__":
+
+    init_lab_db()
+
     app.run(
         host="127.0.0.1",
         port=5000,

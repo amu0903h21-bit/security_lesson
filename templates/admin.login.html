@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理者ログイン</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+
+        <div class="admin-icon">🔐</div>
+
+        <h1>Admin Login</h1>
+        <p>管理者専用ログインページ</p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('admin_login') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <label>管理者ID</label>
+            <input type="text"
+                   name="username"
+                   placeholder="管理者ID"
+                   required autocomplete="username">
+
+            <label>パスワード</label>
+            <input type="password"
+                   name="password"
+                   placeholder="パスワード"
+                   required autocomplete="current-password">
+
+            <button type="submit">ログイン</button>
+
+        </form>
+
+        <div class="footer">
+            ADMINISTRATOR SYSTEM
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>
