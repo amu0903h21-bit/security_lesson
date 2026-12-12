@@ -23,9 +23,12 @@ NAME_HASH_KEY = os.environ.get("NAME_HASH_KEY", "dev-name-key-change-me")
 # -----------------------------
 
 def get_db():
+    raw_port = os.environ.get("DB_PORT", "3306").strip()
+    port = int(raw_port) if raw_port else 3306
+
     return mysql.connector.connect(
         host=os.environ.get("DB_HOST", "localhost"),
-        port=int(os.environ.get("DB_PORT", "3306")),
+        port=port,
         user=os.environ.get("DB_USER", "root"),
         password=os.environ.get("DB_PASSWORD", ""),
         database=os.environ.get("DB_NAME", "security_lesson"),
