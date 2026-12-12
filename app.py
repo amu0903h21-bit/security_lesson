@@ -25,7 +25,7 @@ from werkzeug.security import (
 
 
 # ==========================================
-# Flaskの基本設定
+# Flask基本設定
 # ==========================================
 
 app = Flask(__name__)
@@ -45,7 +45,7 @@ app.config.update(
 
 
 # ==========================================
-# 名前のハッシュ化に使用する秘密鍵
+# 名前のハッシュ化
 # ==========================================
 
 NAME_HASH_KEY = os.environ.get(
@@ -55,10 +55,6 @@ NAME_HASH_KEY = os.environ.get(
 
 
 def hash_name(name):
-    """
-    名前をHMAC-SHA256でハッシュ化する
-    """
-
     return hmac.new(
         NAME_HASH_KEY.encode("utf-8"),
         name.strip().encode("utf-8"),
@@ -67,14 +63,10 @@ def hash_name(name):
 
 
 # ==========================================
-# MySQLデータベース接続
+# MySQL接続
 # ==========================================
 
 def get_db():
-    """
-    Renderの環境変数からMySQLに接続する
-    """
-
     return mysql.connector.connect(
         host=os.environ.get("DB_HOST"),
         port=int(os.environ.get("DB_PORT", 3306)),
@@ -87,13 +79,10 @@ def get_db():
 
 
 # ==========================================
-# SQLインジェクション学習用SQLiteデータベース
+# SQLインジェクション学習用DB
 # ==========================================
 
 def init_lab_db():
-    """
-    SQLインジェクション学習専用のSQLiteデータベースを作成する
-    """
 
     conn = sqlite3.connect("sqli_lab.db")
 
@@ -117,7 +106,7 @@ def init_lab_db():
             ("teacher", "lesson789")
         ]
 
-        conn.executemany(
+        cursor.executemany(
             """
             INSERT INTO demo_users (username, password)
             VALUES (?, ?)
@@ -134,9 +123,6 @@ def init_lab_db():
 # ==========================================
 
 def get_csrf_token():
-    """
-    セッションにCSRFトークンを作成する
-    """
 
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(32)
@@ -145,9 +131,6 @@ def get_csrf_token():
 
 
 def verify_csrf_token():
-    """
-    フォームから送信されたCSRFトークンを確認する
-    """
 
     token = request.form.get("csrf_token", "")
     session_token = session.get("csrf_token", "")
@@ -159,13 +142,10 @@ def verify_csrf_token():
 
 
 # ==========================================
-# 管理者専用ページのアクセス制限
+# 管理者アクセス制限
 # ==========================================
 
 def admin_required(func):
-    """
-    管理者としてログインしている場合のみアクセスを許可する
-    """
 
     @wraps(func)
     def wrapper(*args, **kwargs):
@@ -180,17 +160,16 @@ def admin_required(func):
 
 
 # ==========================================
-# 通常ユーザー：ログイン画面
+# 通常ログイン画面
 # ==========================================
 
 @app.route("/")
 def index():
-
     return render_template("login.html")
 
 
 # ==========================================
-# 通常ユーザー：ログイン処理
+# 通常ログイン処理
 # ==========================================
 
 @app.route("/login", methods=["POST"])
@@ -210,11 +189,9 @@ def login():
     cursor = conn.cursor(dictionary=True)
 
     try:
-
         cursor.execute(
             """
             SELECT
-                student_name_hash,
                 user_id,
                 password,
                 team_no,
@@ -241,7 +218,7 @@ def login():
         return redirect(url_for("index"))
 
     # 管理者によってログイン停止されている場合
-    if user["fail_login"] == 1:
+    if int(user["fail_login"]) == 1:
         return render_template("failed.html")
 
     session.clear()
@@ -256,7 +233,7 @@ def login():
 
 
 # ==========================================
-# 通常ユーザー：新規登録
+# 新規登録
 # ==========================================
 
 @app.route("/register", methods=["GET", "POST"])
@@ -285,7 +262,7 @@ def register():
         return redirect(url_for("register"))
 
     if team_no < 1 or team_no > 7:
-        flash("チーム番号は1〜7の範囲で入力してください。")
+        flash("チーム番号は1〜7で入力してください。")
         return redirect(url_for("register"))
 
     name_hash = hash_name(name)
@@ -295,7 +272,6 @@ def register():
     cursor = conn.cursor()
 
     try:
-
         cursor.execute(
             """
             INSERT INTO students (
@@ -319,7 +295,6 @@ def register():
         conn.commit()
 
     except mysql.connector.IntegrityError:
-
         flash("そのユーザーIDはすでに使用されています。")
         return redirect(url_for("register"))
 
@@ -333,7 +308,7 @@ def register():
 
 
 # ==========================================
-# 通常ユーザー：マイページ
+# マイページ
 # ==========================================
 
 @app.route("/mypage")
@@ -342,6 +317,30 @@ def mypage():
     if "user_id" not in session:
         flash("ログインしてください。")
         return redirect(url_for("index"))
+
+    # 毎回MySQLを確認し、停止されたユーザーを利用不可にする
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            """
+            SELECT fail_login
+            FROM students
+            WHERE user_id = %s
+            """,
+            (session["user_id"],)
+        )
+
+        user = cursor.fetchone()
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    if user is None or int(user["fail_login"]) == 1:
+        session.clear()
+        return render_template("failed.html")
 
     return render_template(
         "mypage.html",
@@ -352,14 +351,13 @@ def mypage():
 
 
 # ==========================================
-# 通常ユーザー：ログアウト
+# 通常ログアウト
 # ==========================================
 
 @app.route("/logout")
 def logout():
 
     session.clear()
-
     flash("ログアウトしました。")
 
     return redirect(url_for("index"))
@@ -389,9 +387,7 @@ def sqli():
 
             if mode == "vulnerable":
 
-                # 学習用：脆弱なSQLの例
-                # 実際のユーザー情報データベースには接続しない
-
+                # 学習専用の脆弱なSQLの例
                 query = (
                     "SELECT * FROM demo_users "
                     "WHERE username = '" + username +
@@ -402,8 +398,7 @@ def sqli():
 
             else:
 
-                # 安全なSQL：プレースホルダーを使用
-
+                # プレースホルダーを使った安全なSQL
                 cursor.execute(
                     """
                     SELECT *
@@ -437,14 +432,13 @@ def sqli():
 
 
 # ==========================================
-# 管理者：ログイン画面
+# 管理者ログイン画面・処理
 # ==========================================
 
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
 
     if request.method == "GET":
-
         return render_template(
             "admin_login.html",
             csrf_token=get_csrf_token()
@@ -460,20 +454,24 @@ def admin_login():
     admin_username = os.environ.get("ADMIN_USERNAME", "")
     admin_password_hash = os.environ.get("ADMIN_PASSWORD_HASH", "")
 
-    # Renderの環境変数が設定されていない場合
     if not admin_username or not admin_password_hash:
         flash("管理者の環境変数が設定されていません。")
         return redirect(url_for("admin_login"))
 
-    username_ok = hmac.compare_digest(
-        username,
-        admin_username
-    )
+    try:
+        username_ok = hmac.compare_digest(
+            username,
+            admin_username
+        )
 
-    password_ok = check_password_hash(
-        admin_password_hash,
-        password
-    )
+        password_ok = check_password_hash(
+            admin_password_hash,
+            password
+        )
+
+    except (ValueError, TypeError):
+        flash("管理者パスワードのハッシュ設定を確認してください。")
+        return redirect(url_for("admin_login"))
 
     if username_ok and password_ok:
 
@@ -492,7 +490,7 @@ def admin_login():
 
 
 # ==========================================
-# 管理者：管理画面
+# 管理画面
 # ==========================================
 
 @app.route("/admin")
@@ -503,7 +501,6 @@ def admin():
     cursor = conn.cursor(dictionary=True)
 
     try:
-
         cursor.execute(
             """
             SELECT
@@ -522,6 +519,10 @@ def admin():
         cursor.close()
         conn.close()
 
+    # 状態をテンプレートで扱いやすいように整数化
+    for student in students:
+        student["fail_login"] = int(student["fail_login"])
+
     return render_template(
         "admin.html",
         students=students,
@@ -530,7 +531,7 @@ def admin():
 
 
 # ==========================================
-# 管理者：ユーザーのログイン許可・停止
+# ログイン許可・停止の更新処理
 # ==========================================
 
 @app.route("/admin/update", methods=["POST"])
@@ -546,16 +547,15 @@ def admin_update():
 
     try:
         student_id = int(student_id)
-    except ValueError:
-        flash("ユーザーIDが正しくありません。")
+    except (ValueError, TypeError):
+        flash("ユーザー情報が正しくありません。")
         return redirect(url_for("admin"))
 
-    # 許可された操作だけを受け付ける
     if action == "allow":
-        fail_login = 0
+        new_status = 0
 
     elif action == "block":
-        fail_login = 1
+        new_status = 1
 
     else:
         flash("不正な操作です。")
@@ -565,24 +565,38 @@ def admin_update():
     cursor = conn.cursor()
 
     try:
+        # 対象ユーザーが存在するか確認
+        cursor.execute(
+            "SELECT id FROM students WHERE id = %s",
+            (student_id,)
+        )
 
+        student = cursor.fetchone()
+
+        if student is None:
+            flash("対象のユーザーが見つかりませんでした。")
+            return redirect(url_for("admin"))
+
+        # fail_loginを更新
         cursor.execute(
             """
             UPDATE students
             SET fail_login = %s
             WHERE id = %s
             """,
-            (fail_login, student_id)
+            (new_status, student_id)
         )
 
         conn.commit()
 
-        if cursor.rowcount == 0:
-            flash("対象のユーザーが見つかりませんでした。")
-        elif fail_login == 0:
-            flash("ユーザーのログインを許可しました。")
+        if new_status == 1:
+            flash("ログインを停止しました。")
         else:
-            flash("ユーザーのログインを停止しました。")
+            flash("ログインを許可しました。")
+
+    except mysql.connector.Error:
+        conn.rollback()
+        flash("データベースの更新に失敗しました。")
 
     finally:
         cursor.close()
@@ -592,7 +606,7 @@ def admin_update():
 
 
 # ==========================================
-# 管理者：ログアウト
+# 管理者ログアウト
 # ==========================================
 
 @app.route("/admin/logout", methods=["POST"])
@@ -611,7 +625,7 @@ def admin_logout():
 
 
 # ==========================================
-# アプリ起動
+# ローカル起動
 # ==========================================
 
 if __name__ == "__main__":
