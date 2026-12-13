@@ -348,7 +348,10 @@ def mypage():
         user_id=session.get("user_id"),
         team_no=session.get("team_no")
     )
-
+@app.route("/sqli")  # URLパスは必要に応じて変更してください（例: /sql-injection）
+def sqli_lab():
+    # ログイン状態をチェックしたい場合は、マイページと同じセッション確認処理をここに入れます
+    return render_template("sqli.html")
 
 # ==========================================
 # 通常ログアウト
