@@ -1,4 +1,3 @@
-
 import os
 import hmac
 import hashlib
@@ -60,6 +59,31 @@ def hash_name(name):
         name.strip().encode("utf-8"),
         hashlib.sha256
     ).hexdigest()
+
+
+# ==========================================
+# パスワード組み立て（@ + DC/BS/AI + 入力部、または空で自由入力）
+# ==========================================
+
+ALLOWED_COURSES = {"DC", "BS", "AI"}
+
+
+def build_register_password(form):
+    at_prefix = form.get("at_prefix", "@")
+    course_code = form.get("course_code", "DC").strip().upper()
+    password_body = form.get("password_body", "")
+
+    if not password_body:
+        password_body = form.get("password", "")
+
+    # 「＠」が空の場合は自由記述として入力内容をそのまま使用
+    if at_prefix == "":
+        return password_body
+
+    # 「@」ありの場合は @ + (DC/BS/AI) + 入力部分を結合
+    normalized_at = "@"
+    normalized_course = course_code if course_code in ALLOWED_COURSES else "DC"
+    return f"{normalized_at}{normalized_course}{password_body}"
 
 
 # ==========================================
@@ -244,7 +268,7 @@ def register():
 
     name = request.form.get("name", "").strip()
     user_id = request.form.get("user_id", "").strip()
-    password = request.form.get("password", "")
+    password = build_register_password(request.form)
     team_no = request.form.get("team_no", "")
 
     if not name or not user_id or not password or not team_no:
@@ -348,10 +372,7 @@ def mypage():
         user_id=session.get("user_id"),
         team_no=session.get("team_no")
     )
-@app.route("/sqli")  # URLパスは必要に応じて変更してください（例: /sql-injection）
-def sqli_lab():
-    # ログイン状態をチェックしたい場合は、マイページと同じセッション確認処理をここに入れます
-    return render_template("sqli.html")
+
 
 # ==========================================
 # 通常ログアウト
