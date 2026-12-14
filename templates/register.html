@@ -2,67 +2,69 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>新規登録</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <h1>新規登録</h1>
+  <div class="container">
+    <div class="form-box">
+      <div class="logo">SECURITY LESSON</div>
+      <h1>新規登録</h1>
+      <p class="subtitle">アカウント情報を入力してください。パスワードは原則「@DC*****」などの形式を使用します。</p>
 
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}
-      <ul class="messages">
-        {% for message in messages %}
-          <li>{{ message }}</li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  {% endwith %}
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          {% for message in messages %}
+            <div class="notice">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
 
-  <form method="POST" action="{{ url_for('register') }}">
-    <div>
-      <label for="student_name">氏名</label>
-      <input type="text" id="student_name" name="student_name" required>
+      <form method="POST" action="{{ url_for('register') }}">
+        <label for="name">名前</label>
+        <input type="text" id="name" name="name" required>
+
+        <label for="user_id">ユーザーID</label>
+        <input type="text" id="user_id" name="user_id" required>
+
+        <label for="team_no">チーム番号（1〜7）</label>
+        <input type="number" id="team_no" name="team_no" min="1" max="7" required>
+
+        <div class="password-group">
+          <label for="password_body">パスワード</label>
+          <div class="password-row">
+            <select id="at_prefix" name="at_prefix" class="prefix-select" aria-label="＠の有無">
+              <option value="@" selected>@</option>
+              <option value="">空</option>
+            </select>
+
+            <select id="course_code" name="course_code" class="course-select" aria-label="区分（DC / BS / AI）">
+              <option value="DC" selected>DC</option>
+              <option value="BS">BS</option>
+              <option value="AI">AI</option>
+            </select>
+
+            <input
+              type="password"
+              id="password_body"
+              name="password_body"
+              class="password-input"
+              placeholder="*****"
+              required
+            >
+          </div>
+          <small id="password_hint" class="password-hint">形式例：@DC*****（＠を「空」にすると自由記述できます）</small>
+        </div>
+
+        <button type="submit">登録する</button>
+      </form>
+
+      <div class="links">
+        <a href="{{ url_for('index') }}">ログイン画面へ戻る</a>
+      </div>
     </div>
-
-    <div>
-      <label for="user_id">ユーザーID</label>
-      <input type="text" id="user_id" name="user_id" required>
-    </div>
-
-    <div>
-      <label for="team_no">チーム番号</label>
-      <input type="text" id="team_no" name="team_no" required>
-    </div>
-
-    <div class="password-group">
-      <label for="at_prefix">＠の有無</label>
-      <select id="at_prefix" name="at_prefix">
-        <option value="@" selected>@</option>
-        <option value="">（なし・自由入力）</option>
-      </select>
-
-      <label for="course_code">コース（DC / BS / AI）</label>
-      <select id="course_code" name="course_code">
-        <option value="DC" selected>DC</option>
-        <option value="BS">BS</option>
-        <option value="AI">AI</option>
-      </select>
-
-      <label for="password_body">パスワード</label>
-      <input
-        type="password"
-        id="password_body"
-        name="password_body"
-        placeholder="*****"
-        required
-      >
-      <small id="password_hint">形式例：@DC*****</small>
-    </div>
-
-    <button type="submit">登録する</button>
-  </form>
-
-  <p><a href="{{ url_for('index') }}">ログイン画面へ戻る</a></p>
+  </div>
 
   <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
