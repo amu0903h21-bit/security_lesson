@@ -1,34 +1,35 @@
-
 document.addEventListener("DOMContentLoaded", () => {
+  const atSelect = document.getElementById("at_prefix");
+  const courseSelect = document.getElementById("course_code");
+  const pwInput = document.getElementById("password_body");
+  const pwHint = document.getElementById("password_hint");
 
-    const passwordInputs = document.querySelectorAll(
-        'input[type="password"]'
-    );
+  if (!atSelect || !courseSelect || !pwInput) {
+    return;
+  }
 
-    passwordInputs.forEach((input) => {
+  function updatePasswordForm() {
+    const atVal = atSelect.value;
+    const courseVal = courseSelect.value;
 
-        const button = document.createElement("button");
+    if (atVal === "") {
+      // 「＠なし（自由入力）」が選ばれた場合は自由記述モードにする
+      courseSelect.disabled = true;
+      pwInput.placeholder = "自由なパスワードを入力";
+      if (pwHint) {
+        pwHint.textContent = "自由入力モード：任意のパスワードを入力してください。";
+      }
+    } else {
+      // 「@」が選ばれた場合は @ + (DC/BS/AI) + ***** の形式にする
+      courseSelect.disabled = false;
+      pwInput.placeholder = "*****";
+      if (pwHint) {
+        pwHint.textContent = `形式例：@${courseVal}*****`;
+      }
+    }
+  }
 
-        button.type = "button";
-        button.textContent = "パスワードを表示";
-        button.style.marginTop = "8px";
-        button.style.padding = "8px";
-        button.style.fontSize = "12px";
-
-        button.addEventListener("click", () => {
-
-            if (input.type === "password") {
-                input.type = "text";
-                button.textContent = "パスワードを隠す";
-            } else {
-                input.type = "password";
-                button.textContent = "パスワードを表示";
-            }
-
-        });
-
-        input.insertAdjacentElement("afterend", button);
-
-    });
-
+  atSelect.addEventListener("change", updatePasswordForm);
+  courseSelect.addEventListener("change", updatePasswordForm);
+  updatePasswordForm();
 });
