@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ACCESS DENIED</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="danger-page">
 
@@ -22,18 +22,20 @@
     <div class="danger-line"></div>
 
     <p>
-        認証に失敗しました。<br>
-        入力情報を確認してください。
+        このアカウントは現在ログインが許可されていません。<br>
+        管理者に確認してください。
     </p>
 
     <div class="danger-terminal">
-        <p> &gt; AUTHENTICATION FAILED</p>
-        <p> &gt; ACCESS REJECTED</p>
-        <p> &gt; SECURITY PROTECTION ACTIVE</p>
-        <p class="blink">_ SYSTEM LOCKED _</p>
+        <p>&gt; AUTHENTICATION FAILED</p>
+        <p>&gt; ACCESS REJECTED</p>
+        <p>&gt; SECURITY PROTECTION ACTIVE</p>
+        <p class="blink">_ ACCESS RESTRICTED _</p>
     </div>
 
-    <a href="/" class="danger-button">ログイン画面に戻る</a>
+    <a href="{{ url_for('return_to_login') }}" class="danger-button">
+        ログイン画面に戻る
+    </a>
 
 </div>
 
