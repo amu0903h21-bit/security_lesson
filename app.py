@@ -64,7 +64,7 @@ def hash_name(name):
 
 
 # ==========================================
-# パスワード組み立て（@ + DC/BS/AI + 入力部、または空で自由入力）
+# パスワード組み立て
 # ==========================================
 
 ALLOWED_COURSES = {"DC", "BS", "AI"}
@@ -189,8 +189,6 @@ def admin_required(func):
 # 授業用ランダム演出設定（追加）
 # ==========================================
 
-SCHOOL_HOME_URL = "https://kou.oita-ed.jp/jouhoukagaku/"
-
 LOGIN_DEMO_KEYS = (
     "login_demo_active",
     "login_demo_effect",
@@ -199,7 +197,7 @@ LOGIN_DEMO_KEYS = (
 
 
 # ==========================================
-# ログイン画面に戻る処理（追加）
+# エラー画面からログイン画面に戻る処理（追加）
 # ==========================================
 
 @app.route("/return-to-login")
@@ -243,33 +241,12 @@ def login():
     if session.get("login_demo_active"):
 
         effect = session.get("login_demo_effect")
-        attempts = int(session.get("login_demo_attempts", 0))
 
-        # 最初のログイン操作で演出をランダム決定
         if effect is None:
-            effect = random.randint(1, 4)
+            effect = random.randint(1, 3)
             session["login_demo_effect"] = effect
 
-        attempts += 1
-        session["login_demo_attempts"] = attempts
-
-        # 演出4：2回目のログイン操作で学校HPへ移動
-        if effect == 4:
-
-            if attempts >= 2:
-
-                for key in LOGIN_DEMO_KEYS:
-                    session.pop(key, None)
-
-                return redirect(SCHOOL_HOME_URL)
-
-            return render_template(
-                "login.html",
-                demo_effect=4,
-                demo_message="次のログイン操作で学校のホームページへ移動します。"
-            )
-
-        # 演出1～3は1回だけ表示
+        # 演出を一度だけ表示
         for key in LOGIN_DEMO_KEYS:
             session.pop(key, None)
 
