@@ -45,24 +45,6 @@
         </div>
         {% endif %}
 
-        {% if demo_effect == 4 %}
-        <div class="demo-redirect-message">
-            <h2>授業用リダイレクト演出</h2>
-
-            <p>
-                これは授業用のデモです。
-                もう一度ログインボタンを押すと、
-                学校のホームページへ移動します。
-            </p>
-
-            {% if demo_message %}
-            <p class="demo-message-detail">
-                {{ demo_message }}
-            </p>
-            {% endif %}
-        </div>
-        {% endif %}
-
         {% with messages = get_flashed_messages() %}
         {% for message in messages %}
             <div class="notice">{{ message }}</div>
