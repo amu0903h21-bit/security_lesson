@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 * {
@@ -41,6 +42,7 @@ body {
         opacity: 0;
         transform: translateY(25px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -79,7 +81,8 @@ label {
     margin-top: 15px;
 }
 
-input, select {
+input,
+select {
     width: 100%;
     padding: 14px;
     border-radius: 9px;
@@ -91,56 +94,14 @@ input, select {
     transition: 0.3s;
 }
 
-input:focus, select:focus {
+input:focus,
+select:focus {
     border-color: #599cff;
     box-shadow: 0 0 0 3px rgba(89, 156, 255, 0.15);
 }
 
-input:disabled, select:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    background: #0c1424;
-}
-
-.password-group {
-    display: flex;
-    flex-direction: column;
-}
-
-.password-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-.password-row .prefix-select {
-    width: 82px;
-    flex: 0 0 82px;
-    padding: 14px 10px;
-    text-align: center;
-}
-
-.password-row .course-select {
-    width: 92px;
-    flex: 0 0 92px;
-    padding: 14px 10px;
-    text-align: center;
-}
-
-.password-row .password-input {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.password-hint {
-    display: block;
-    margin-top: 8px;
-    color: #94a3bd;
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-button, .button-link {
+button,
+.button-link {
     margin-top: 28px;
     padding: 15px;
     border: none;
@@ -155,7 +116,8 @@ button, .button-link {
     transition: 0.3s;
 }
 
-button:hover, .button-link:hover {
+button:hover,
+.button-link:hover {
     transform: translateY(-3px);
     box-shadow: 0 8px 25px rgba(72, 113, 255, 0.35);
 }
@@ -165,10 +127,16 @@ button:hover, .button-link:hover {
     text-align: center;
 }
 
-.links a, .lab-link a {
+.links a,
+.lab-link a {
     color: #76adff;
     text-decoration: none;
     font-size: 13px;
+}
+
+.links a:hover,
+.lab-link a:hover {
+    text-decoration: underline;
 }
 
 .lab-link {
@@ -248,7 +216,10 @@ button:hover, .button-link:hover {
     display: block;
 }
 
-/* ログイン失敗画面 */
+
+/* ==========================================
+   ログイン失敗画面
+========================================== */
 
 .danger-page {
     background:
@@ -271,6 +242,7 @@ button:hover, .button-link:hover {
         opacity: 0;
         transform: scale(0.9);
     }
+
     to {
         opacity: 1;
         transform: scale(1);
@@ -346,7 +318,9 @@ button:hover, .button-link:hover {
 }
 
 @keyframes blinking {
-    50% { opacity: 0.2; }
+    50% {
+        opacity: 0.2;
+    }
 }
 
 .danger-button {
@@ -357,27 +331,211 @@ button:hover, .button-link:hover {
     border-radius: 8px;
     text-decoration: none;
     font-weight: bold;
+    transition: 0.3s;
 }
 
 .danger-button:hover {
     background: #e01c3b;
+    transform: translateY(-2px);
 }
 
-@media(max-width: 500px) {
+
+/* ==========================================
+   演出1：架空のセキュリティ警告
+========================================== */
+
+.demo-warning {
+    background: #210d12;
+    border: 1px solid #b52b42;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 0 25px rgba(190, 25, 55, 0.18);
+    animation: warningAppear 0.5s ease;
+}
+
+@keyframes warningAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.demo-warning-title {
+    color: #ff526c;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+}
+
+.demo-warning h2 {
+    color: #ff687b;
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+
+.demo-warning p {
+    color: #e2b9bf;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.demo-warning-status {
+    margin-top: 15px;
+    padding-top: 12px;
+    border-top: 1px solid #63202e;
+    color: #ff7588;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+
+/* ==========================================
+   演出2：黒と暗い赤の背景
+========================================== */
+
+.demo-red-mode {
+    background: #090203;
+    color: #ffe5e8;
+}
+
+.demo-red-mode .container {
+    background:
+        radial-gradient(circle at 15% 20%, #3b080f 0, transparent 35%),
+        radial-gradient(circle at 85% 80%, #28050b 0, transparent 35%),
+        #080203;
+}
+
+.demo-red-mode .form-box {
+    background: rgba(24, 5, 9, 0.97);
+    border: 1px solid rgba(210, 35, 60, 0.5);
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.75);
+}
+
+.demo-red-mode .logo {
+    color: #ff526c;
+}
+
+.demo-red-mode .subtitle {
+    color: #d29aa3;
+}
+
+.demo-red-mode label {
+    color: #f0c4ca;
+}
+
+.demo-red-mode input {
+    background: #17070b;
+    border-color: #68202e;
+    color: #fff0f2;
+}
+
+.demo-red-mode input:focus {
+    border-color: #ff526c;
+    box-shadow: 0 0 0 3px rgba(255, 60, 90, 0.15);
+}
+
+.demo-red-mode button {
+    background: linear-gradient(120deg, #8e1028, #450713);
+}
+
+.demo-red-mode .links a,
+.demo-red-mode .lab-link a {
+    color: #ff7186;
+}
+
+.demo-red-mode .lab-link {
+    border-color: #63202e;
+}
+
+
+/* ==========================================
+   演出3：文字化け
+========================================== */
+
+.demo-glitch-notice {
+    color: #ff8796;
+    background: #260b12;
+    border: 1px solid #842338;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 18px;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.garbled-text {
+    color: #ff8796 !important;
+    text-shadow:
+        2px 0 rgba(255, 0, 60, 0.5),
+        -2px 0 rgba(0, 180, 255, 0.3);
+}
+
+
+/* ==========================================
+   演出4：学校サイトへの移動案内
+========================================== */
+
+.demo-redirect-message {
+    background: #111c32;
+    border: 1px solid #548de1;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 20px;
+    animation: appear 0.5s ease;
+}
+
+.demo-redirect-message h2 {
+    color: #8dbaff;
+    font-size: 17px;
+    margin-bottom: 10px;
+}
+
+.demo-redirect-message p {
+    color: #c6d8f3;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.demo-redirect-message .demo-message-detail {
+    color: #8dbaff;
+    margin-top: 12px;
+}
+
+.demo-footer {
+    color: #657c9e;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-top: 25px;
+}
+
+
+/* ==========================================
+   レスポンシブ対応
+========================================== */
+
+@media (max-width: 500px) {
+
     .form-box {
         padding: 28px 22px;
     }
 
-    .password-row {
-        flex-wrap: wrap;
+    .danger-container {
+        padding: 10px;
     }
 
-    .password-row .prefix-select,
-    .password-row .course-select {
-        flex: 1 1 calc(50% - 4px);
+    .danger-label {
+        letter-spacing: 4px;
     }
 
-    .password-row .password-input {
-        flex: 1 1 100%;
+    .demo-warning {
+        padding: 15px;
     }
 }
