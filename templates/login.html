@@ -5,9 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Security Login</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+
+<body
+    class="{% if demo_effect == 2 %}demo-red-mode{% endif %}"
+    data-demo-effect="{{ demo_effect if demo_effect else 0 }}"
+>
 
 <div class="container">
 
@@ -16,7 +21,47 @@
         <div class="logo">情科生徒ログイン</div>
 
         <h1>ログイン</h1>
-        <p class="subtitle">アカウントにログインしてください</p>
+
+        <p class="subtitle">
+            アカウントにログインしてください
+        </p>
+
+        {% if demo_effect == 1 %}
+        <div class="demo-warning">
+            <div class="demo-warning-title">
+                SECURITY NOTICE
+            </div>
+
+            <h2>授業用セキュリティ演出</h2>
+
+            <p>
+                これはランサムウェアを模した架空の警告画面です。
+                実際のファイルやデータには何も変更を加えていません。
+            </p>
+
+            <div class="demo-warning-status">
+                SIMULATION MODE : ACTIVE
+            </div>
+        </div>
+        {% endif %}
+
+        {% if demo_effect == 4 %}
+        <div class="demo-redirect-message">
+            <h2>授業用リダイレクト演出</h2>
+
+            <p>
+                これは授業用のデモです。
+                もう一度ログインボタンを押すと、
+                学校のホームページへ移動します。
+            </p>
+
+            {% if demo_message %}
+            <p class="demo-message-detail">
+                {{ demo_message }}
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
 
         {% with messages = get_flashed_messages() %}
         {% for message in messages %}
@@ -24,34 +69,65 @@
         {% endfor %}
         {% endwith %}
 
-        <form action="/login" method="POST">
+        {% if demo_effect == 3 %}
+        <div class="demo-glitch-notice">
+            ※授業用の文字化け演出です。入力内容は変更されません。
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('login') }}" method="POST">
 
             <label>名前</label>
-            <input type="text" name="name" placeholder="名前" required>
+            <input
+                type="text"
+                name="name"
+                placeholder="名前"
+                required
+            >
 
             <label>ユーザID</label>
-            <input type="text" name="user_id" placeholder="User ID" required>
+            <input
+                type="text"
+                name="user_id"
+                placeholder="User ID"
+                required
+            >
 
             <label>パスワード</label>
-            <input type="password" name="password" placeholder="Password" required>
+            <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                required
+            >
 
             <button type="submit">ログイン</button>
 
         </form>
 
         <div class="links">
-            <a href="/register">新規アカウント登録</a>
+            <a href="{{ url_for('register') }}">
+                新規アカウント登録
+            </a>
         </div>
 
         <div class="lab-link">
-            <a href="/sqli">SQLインジェクション体験はこちら →</a>
+            <a href="{{ url_for('sqli') }}">
+                SQLインジェクション体験はこちら →
+            </a>
         </div>
+
+        {% if demo_effect %}
+        <div class="demo-footer">
+            INFORMATION SECURITY CLASS / DEMONSTRATION
+        </div>
+        {% endif %}
 
     </div>
 
 </div>
 
-<script src="/static/js/script.js"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
 </body>
 </html>
