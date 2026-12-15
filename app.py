@@ -4,6 +4,7 @@ import hmac
 import hashlib
 import sqlite3
 import secrets
+import random
 from functools import wraps
 
 import mysql.connector
@@ -43,6 +44,8 @@ app.config.update(
     )
 )
 
+SCHOOL_URL = "https://kou.oita-ed.jp/jouhoukagaku/"
+
 
 # ==========================================
 # 名前のハッシュ化
@@ -80,12 +83,11 @@ def build_register_password(form):
     if at_prefix == "":
         return password_body
 
-    normalized_at = "@"
     normalized_course = (
         course_code if course_code in ALLOWED_COURSES else "DC"
     )
 
-    return f"{normalized_at}{normalized_course}{password_body}"
+    return f"@{normalized_course}{password_body}"
 
 
 # ==========================================
@@ -109,7 +111,6 @@ def get_db():
 # ==========================================
 
 def init_lab_db():
-
     conn = sqlite3.connect("sqli_lab.db")
 
     conn.execute("""
@@ -121,7 +122,6 @@ def init_lab_db():
     """)
 
     cursor = conn.cursor()
-
     cursor.execute("SELECT COUNT(*) FROM demo_users")
     count = cursor.fetchone()[0]
 
@@ -149,7 +149,6 @@ def init_lab_db():
 # ==========================================
 
 def get_csrf_token():
-
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(32)
 
@@ -157,7 +156,6 @@ def get_csrf_token():
 
 
 def verify_csrf_token():
-
     token = request.form.get("csrf_token", "")
     session_token = session.get("csrf_token", "")
 
@@ -172,10 +170,8 @@ def verify_csrf_token():
 # ==========================================
 
 def admin_required(func):
-
     @wraps(func)
     def wrapper(*args, **kwargs):
-
         if session.get("is_admin") is not True:
             flash("管理者としてログインしてください。")
             return redirect(url_for("admin_login"))
@@ -191,10 +187,12 @@ def admin_required(func):
 
 @app.route("/")
 def index():
+    # 演出は一度表示したら次回の通常アクセスには持ち越さない
+    demo_effect = session.pop("login_demo_effect", None)
 
     return render_template(
         "login.html",
-        special_demo_active=session.get("special_demo_active", False)
+        demo_effect=demo_effect
     )
 
 
@@ -204,11 +202,8 @@ def index():
 
 @app.route("/return-to-login")
 def return_to_login():
-
-    # 授業用の演出を開始するフラグ
     session["special_demo_active"] = True
-
-    # 演出の試行回数を初期化
+    session["special_demo_effect"] = None
     session["special_demo_attempts"] = 0
 
     return redirect(url_for("index"))
@@ -220,6 +215,57 @@ def return_to_login():
 
 @app.route("/login", methods=["POST"])
 def login():
+
+    # --------------------------------------
+    # 授業用ランダム演出
+    # --------------------------------------
+
+    if session.get("special_demo_active"):
+
+        selected_effect = session.get("special_demo_effect")
+        attempts = int(session.get("special_demo_attempts", 0))
+
+        # まだ演出が選ばれていない場合
+        if selected_effect is None:
+
+            selected_effect = random.choice([1, 2, 3, 4])
+
+            session["special_demo_effect"] = selected_effect
+            session["special_demo_attempts"] = 1
+
+            # 4番以外は一度だけ表示して通常モードに戻す
+            if selected_effect != 4:
+                session.pop("special_demo_active", None)
+                session.pop("special_demo_effect", None)
+                session.pop("special_demo_attempts", None)
+
+                return render_template(
+                    "login.html",
+                    demo_effect=selected_effect
+                )
+
+            # 4番は次のログイン操作まで演出状態を維持
+            return render_template(
+                "login.html",
+                demo_effect=4,
+                demo_message=(
+                    "授業用演出：もう一度ログインボタンを押すと、"
+                    "学校ホームページへ移動します。"
+                )
+            )
+
+        # 4番が選ばれている場合、2回目の操作で移動
+        if selected_effect == 4 and attempts >= 1:
+
+            session.pop("special_demo_active", None)
+            session.pop("special_demo_effect", None)
+            session.pop("special_demo_attempts", None)
+
+            return redirect(SCHOOL_URL)
+
+    # --------------------------------------
+    # 通常のログイン処理
+    # --------------------------------------
 
     name = request.form.get("name", "").strip()
     user_id = request.form.get("user_id", "").strip()
@@ -263,7 +309,6 @@ def login():
         flash("パスワードが正しくありません。")
         return redirect(url_for("index"))
 
-    # 管理者によってログイン停止されている場合
     if int(user["fail_login"]) == 1:
         return render_template("failed.html")
 
@@ -364,7 +409,6 @@ def mypage():
         flash("ログインしてください。")
         return redirect(url_for("index"))
 
-    # 毎回MySQLを確認し、停止されたユーザーを利用不可にする
     conn = get_db()
     cursor = conn.cursor(dictionary=True)
 
@@ -402,7 +446,6 @@ def mypage():
 
 @app.route("/logout")
 def logout():
-
     session.clear()
     flash("ログアウトしました。")
 
@@ -433,7 +476,6 @@ def sqli():
 
             if mode == "vulnerable":
 
-                # 学習専用の脆弱なSQLの例
                 query = (
                     "SELECT * FROM demo_users "
                     "WHERE username = '" + username +
@@ -444,7 +486,6 @@ def sqli():
 
             else:
 
-                # プレースホルダーを使った安全なSQL
                 cursor.execute(
                     """
                     SELECT *
