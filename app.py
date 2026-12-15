@@ -1,3 +1,4 @@
+
 import os
 import hmac
 import hashlib
@@ -62,7 +63,7 @@ def hash_name(name):
 
 
 # ==========================================
-# パスワード組み立て（@ + DC/BS/AI + 入力部、または空で自由入力）
+# パスワード組み立て
 # ==========================================
 
 ALLOWED_COURSES = {"DC", "BS", "AI"}
@@ -76,13 +77,14 @@ def build_register_password(form):
     if not password_body:
         password_body = form.get("password", "")
 
-    # 「＠」が空の場合は自由記述として入力内容をそのまま使用
     if at_prefix == "":
         return password_body
 
-    # 「@」ありの場合は @ + (DC/BS/AI) + 入力部分を結合
     normalized_at = "@"
-    normalized_course = course_code if course_code in ALLOWED_COURSES else "DC"
+    normalized_course = (
+        course_code if course_code in ALLOWED_COURSES else "DC"
+    )
+
     return f"{normalized_at}{normalized_course}{password_body}"
 
 
@@ -189,7 +191,27 @@ def admin_required(func):
 
 @app.route("/")
 def index():
-    return render_template("login.html")
+
+    return render_template(
+        "login.html",
+        special_demo_active=session.get("special_demo_active", False)
+    )
+
+
+# ==========================================
+# エラー画面からログイン画面へ戻る
+# ==========================================
+
+@app.route("/return-to-login")
+def return_to_login():
+
+    # 授業用の演出を開始するフラグ
+    session["special_demo_active"] = True
+
+    # 演出の試行回数を初期化
+    session["special_demo_attempts"] = 0
+
+    return redirect(url_for("index"))
 
 
 # ==========================================
@@ -543,7 +565,6 @@ def admin():
         cursor.close()
         conn.close()
 
-    # 状態をテンプレートで扱いやすいように整数化
     for student in students:
         student["fail_login"] = int(student["fail_login"])
 
@@ -589,7 +610,6 @@ def admin_update():
     cursor = conn.cursor()
 
     try:
-        # 対象ユーザーが存在するか確認
         cursor.execute(
             "SELECT id FROM students WHERE id = %s",
             (student_id,)
@@ -601,7 +621,6 @@ def admin_update():
             flash("対象のユーザーが見つかりませんでした。")
             return redirect(url_for("admin"))
 
-        # fail_loginを更新
         cursor.execute(
             """
             UPDATE students
