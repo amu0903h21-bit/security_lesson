@@ -44,8 +44,6 @@ app.config.update(
     )
 )
 
-SCHOOL_URL = "https://kou.oita-ed.jp/jouhoukagaku/"
-
 
 # ==========================================
 # 名前のハッシュ化
@@ -66,7 +64,7 @@ def hash_name(name):
 
 
 # ==========================================
-# パスワード組み立て
+# パスワード組み立て（@ + DC/BS/AI + 入力部、または空で自由入力）
 # ==========================================
 
 ALLOWED_COURSES = {"DC", "BS", "AI"}
@@ -80,14 +78,14 @@ def build_register_password(form):
     if not password_body:
         password_body = form.get("password", "")
 
+    # 「＠」が空の場合は自由記述として入力内容をそのまま使用
     if at_prefix == "":
         return password_body
 
-    normalized_course = (
-        course_code if course_code in ALLOWED_COURSES else "DC"
-    )
-
-    return f"@{normalized_course}{password_body}"
+    # 「@」ありの場合は @ + (DC/BS/AI) + 入力部分を結合
+    normalized_at = "@"
+    normalized_course = course_code if course_code in ALLOWED_COURSES else "DC"
+    return f"{normalized_at}{normalized_course}{password_body}"
 
 
 # ==========================================
@@ -111,6 +109,7 @@ def get_db():
 # ==========================================
 
 def init_lab_db():
+
     conn = sqlite3.connect("sqli_lab.db")
 
     conn.execute("""
@@ -122,6 +121,7 @@ def init_lab_db():
     """)
 
     cursor = conn.cursor()
+
     cursor.execute("SELECT COUNT(*) FROM demo_users")
     count = cursor.fetchone()[0]
 
@@ -149,6 +149,7 @@ def init_lab_db():
 # ==========================================
 
 def get_csrf_token():
+
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(32)
 
@@ -156,6 +157,7 @@ def get_csrf_token():
 
 
 def verify_csrf_token():
+
     token = request.form.get("csrf_token", "")
     session_token = session.get("csrf_token", "")
 
@@ -170,8 +172,10 @@ def verify_csrf_token():
 # ==========================================
 
 def admin_required(func):
+
     @wraps(func)
     def wrapper(*args, **kwargs):
+
         if session.get("is_admin") is not True:
             flash("管理者としてログインしてください。")
             return redirect(url_for("admin_login"))
@@ -182,31 +186,47 @@ def admin_required(func):
 
 
 # ==========================================
+# 授業用ランダム演出設定（追加）
+# ==========================================
+
+SCHOOL_HOME_URL = "https://kou.oita-ed.jp/jouhoukagaku/"
+
+LOGIN_DEMO_KEYS = (
+    "login_demo_active",
+    "login_demo_effect",
+    "login_demo_attempts"
+)
+
+
+# ==========================================
+# ログイン画面に戻る処理（追加）
+# ==========================================
+
+@app.route("/return-to-login")
+def return_to_login():
+
+    session.pop("user_id", None)
+    session.pop("name", None)
+    session.pop("team_no", None)
+
+    session["login_demo_active"] = True
+    session.pop("login_demo_effect", None)
+    session["login_demo_attempts"] = 0
+
+    return redirect(url_for("index"))
+
+
+# ==========================================
 # 通常ログイン画面
 # ==========================================
 
 @app.route("/")
 def index():
-    # 演出は一度表示したら次回の通常アクセスには持ち越さない
-    demo_effect = session.pop("login_demo_effect", None)
-
     return render_template(
         "login.html",
-        demo_effect=demo_effect
+        demo_effect=None,
+        demo_message=None
     )
-
-
-# ==========================================
-# エラー画面からログイン画面へ戻る
-# ==========================================
-
-@app.route("/return-to-login")
-def return_to_login():
-    session["special_demo_active"] = True
-    session["special_demo_effect"] = None
-    session["special_demo_attempts"] = 0
-
-    return redirect(url_for("index"))
 
 
 # ==========================================
@@ -216,56 +236,52 @@ def return_to_login():
 @app.route("/login", methods=["POST"])
 def login():
 
-    # --------------------------------------
-    # 授業用ランダム演出
-    # --------------------------------------
+    # ======================================
+    # 授業用ランダム演出（追加）
+    # ======================================
 
-    if session.get("special_demo_active"):
+    if session.get("login_demo_active"):
 
-        selected_effect = session.get("special_demo_effect")
-        attempts = int(session.get("special_demo_attempts", 0))
+        effect = session.get("login_demo_effect")
+        attempts = int(session.get("login_demo_attempts", 0))
 
-        # まだ演出が選ばれていない場合
-        if selected_effect is None:
+        # 最初のログイン操作で演出をランダム決定
+        if effect is None:
+            effect = random.randint(1, 4)
+            session["login_demo_effect"] = effect
 
-            selected_effect = random.choice([1, 2, 3, 4])
+        attempts += 1
+        session["login_demo_attempts"] = attempts
 
-            session["special_demo_effect"] = selected_effect
-            session["special_demo_attempts"] = 1
+        # 演出4：2回目のログイン操作で学校HPへ移動
+        if effect == 4:
 
-            # 4番以外は一度だけ表示して通常モードに戻す
-            if selected_effect != 4:
-                session.pop("special_demo_active", None)
-                session.pop("special_demo_effect", None)
-                session.pop("special_demo_attempts", None)
+            if attempts >= 2:
 
-                return render_template(
-                    "login.html",
-                    demo_effect=selected_effect
-                )
+                for key in LOGIN_DEMO_KEYS:
+                    session.pop(key, None)
 
-            # 4番は次のログイン操作まで演出状態を維持
+                return redirect(SCHOOL_HOME_URL)
+
             return render_template(
                 "login.html",
                 demo_effect=4,
-                demo_message=(
-                    "授業用演出：もう一度ログインボタンを押すと、"
-                    "学校ホームページへ移動します。"
-                )
+                demo_message="次のログイン操作で学校のホームページへ移動します。"
             )
 
-        # 4番が選ばれている場合、2回目の操作で移動
-        if selected_effect == 4 and attempts >= 1:
+        # 演出1～3は1回だけ表示
+        for key in LOGIN_DEMO_KEYS:
+            session.pop(key, None)
 
-            session.pop("special_demo_active", None)
-            session.pop("special_demo_effect", None)
-            session.pop("special_demo_attempts", None)
+        return render_template(
+            "login.html",
+            demo_effect=effect,
+            demo_message=None
+        )
 
-            return redirect(SCHOOL_URL)
-
-    # --------------------------------------
-    # 通常のログイン処理
-    # --------------------------------------
+    # ======================================
+    # ここから下は元の通常ログイン処理
+    # ======================================
 
     name = request.form.get("name", "").strip()
     user_id = request.form.get("user_id", "").strip()
@@ -309,6 +325,7 @@ def login():
         flash("パスワードが正しくありません。")
         return redirect(url_for("index"))
 
+    # 管理者によってログイン停止されている場合
     if int(user["fail_login"]) == 1:
         return render_template("failed.html")
 
@@ -409,6 +426,7 @@ def mypage():
         flash("ログインしてください。")
         return redirect(url_for("index"))
 
+    # 毎回MySQLを確認し、停止されたユーザーを利用不可にする
     conn = get_db()
     cursor = conn.cursor(dictionary=True)
 
@@ -446,6 +464,7 @@ def mypage():
 
 @app.route("/logout")
 def logout():
+
     session.clear()
     flash("ログアウトしました。")
 
@@ -476,6 +495,7 @@ def sqli():
 
             if mode == "vulnerable":
 
+                # 学習専用の脆弱なSQLの例
                 query = (
                     "SELECT * FROM demo_users "
                     "WHERE username = '" + username +
@@ -486,6 +506,7 @@ def sqli():
 
             else:
 
+                # プレースホルダーを使った安全なSQL
                 cursor.execute(
                     """
                     SELECT *
@@ -606,6 +627,7 @@ def admin():
         cursor.close()
         conn.close()
 
+    # 状態をテンプレートで扱いやすいように整数化
     for student in students:
         student["fail_login"] = int(student["fail_login"])
 
@@ -651,6 +673,7 @@ def admin_update():
     cursor = conn.cursor()
 
     try:
+        # 対象ユーザーが存在するか確認
         cursor.execute(
             "SELECT id FROM students WHERE id = %s",
             (student_id,)
@@ -662,6 +685,7 @@ def admin_update():
             flash("対象のユーザーが見つかりませんでした。")
             return redirect(url_for("admin"))
 
+        # fail_loginを更新
         cursor.execute(
             """
             UPDATE students
