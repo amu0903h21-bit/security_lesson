@@ -1,4 +1,3 @@
-
 import os
 import hmac
 import hashlib
@@ -457,49 +456,50 @@ def sqli():
 
     result = None
     error = None
+    query_text = ""
 
     mode = request.values.get("mode", "safe")
+    vulnerable = (mode == "vulnerable")
 
     if request.method == "POST":
 
         username = request.form.get("username", "")
         password = request.form.get("password", "")
 
+        init_lab_db()
         conn = sqlite3.connect("sqli_lab.db")
+        conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
         try:
 
-            if mode == "vulnerable":
+            if vulnerable:
 
                 # 学習専用の脆弱なSQLの例
-                query = (
-                    "SELECT * FROM demo_users "
+                query_text = (
+                    "SELECT id, username FROM demo_users "
                     "WHERE username = '" + username +
                     "' AND password = '" + password + "'"
                 )
 
-                cursor.execute(query)
+                cursor.execute(query_text)
 
             else:
 
                 # プレースホルダーを使った安全なSQL
+                query_text = (
+                    "SELECT id, username FROM demo_users "
+                    "WHERE username = ? "
+                    "AND password = ?"
+                )
+
                 cursor.execute(
-                    """
-                    SELECT *
-                    FROM demo_users
-                    WHERE username = ?
-                    AND password = ?
-                    """,
+                    query_text,
                     (username, password)
                 )
 
-            user = cursor.fetchone()
-
-            if user:
-                result = "ログイン成功"
-            else:
-                result = "ログイン失敗"
+            rows = cursor.fetchall()
+            result = [dict(row) for row in rows]
 
         except sqlite3.Error:
             error = "SQLの実行中にエラーが発生しました。"
@@ -512,7 +512,9 @@ def sqli():
         "sqli.html",
         result=result,
         error=error,
-        mode=mode
+        mode=mode,
+        vulnerable=vulnerable,
+        query_text=query_text
     )
 
 
