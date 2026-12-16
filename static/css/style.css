@@ -1,9 +1,24 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 /* ==========================================
-   基本設定
+   1. 基本設定・カラーテーマ
 ========================================== */
+
+:root {
+    --bg: #050914;
+    --panel: rgba(13, 24, 45, 0.82);
+    --panel-light: rgba(22, 39, 68, 0.75);
+    --blue: #36a5ff;
+    --cyan: #38e5ff;
+    --purple: #9275ff;
+    --green: #39e6a0;
+    --red: #ff4265;
+    --text: #edf5ff;
+    --muted: #8fa5c5;
+    --border: rgba(105, 166, 255, 0.2);
+    --shadow: 0 25px 80px rgba(0, 0, 0, 0.45);
+}
 
 * {
     margin: 0;
@@ -11,73 +26,225 @@
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 body {
     min-height: 100vh;
-    background:
-        radial-gradient(circle at top left, #172746 0%, transparent 40%),
-        linear-gradient(135deg, #080d1a, #101a2d);
-    color: #e8edf7;
-    font-family: 'Inter', 'Yu Gothic', 'Meiryo', sans-serif;
+    position: relative;
+    overflow-x: hidden;
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 25px;
-    transition: background 0.4s ease;
+    justify-content: center;
+    padding: 30px 18px;
+
+    color: var(--text);
+    font-family: 'Inter', 'Yu Gothic', 'Meiryo', sans-serif;
+
+    background:
+        radial-gradient(ellipse at 15% 15%, rgba(0, 115, 255, 0.17), transparent 40%),
+        radial-gradient(ellipse at 85% 80%, rgba(125, 70, 255, 0.13), transparent 40%),
+        var(--bg);
+
+    background-size: 150% 150%;
+    animation: backgroundMove 14s ease-in-out infinite alternate;
+}
+
+@keyframes backgroundMove {
+    0% {
+        background-position: 0% 0%;
+    }
+
+    100% {
+        background-position: 100% 100%;
+    }
 }
 
 /* ==========================================
-   共通コンテナ
+   2. 背景の装飾
+========================================== */
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background-image:
+        linear-gradient(rgba(75, 145, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(75, 145, 255, 0.035) 1px, transparent 1px);
+
+    background-size: 45px 45px;
+
+    mask-image: linear-gradient(to bottom, black, transparent 90%);
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    width: 420px;
+    height: 420px;
+    top: -180px;
+    right: -150px;
+    z-index: -1;
+    pointer-events: none;
+
+    border-radius: 50%;
+    background: rgba(36, 150, 255, 0.1);
+    filter: blur(100px);
+
+    animation: floatingLight 9s ease-in-out infinite alternate;
+}
+
+@keyframes floatingLight {
+    from {
+        transform: translate(0, 0);
+    }
+
+    to {
+        transform: translate(-100px, 180px);
+    }
+}
+
+/* ==========================================
+   3. 共通コンテナ
 ========================================== */
 
 .container,
 .login-container {
     width: 100%;
-    max-width: 460px;
+    max-width: 470px;
     margin: auto;
 }
 
-.form-box {
+.form-box,
+.login-container {
+    position: relative;
+    overflow: hidden;
+
     width: 100%;
-    background: rgba(17, 27, 47, 0.94);
-    border: 1px solid rgba(120, 160, 220, 0.18);
-    border-radius: 18px;
-    padding: 38px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(15px);
-    animation: cardAppear 0.6s ease;
+    padding: 42px 36px;
+
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+
+    box-shadow:
+        0 25px 80px rgba(0, 0, 0, 0.45),
+        0 0 35px rgba(35, 135, 255, 0.06),
+        inset 0 1px rgba(255, 255, 255, 0.06);
+
+    animation: cardEnter 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes cardAppear {
+.form-box::before,
+.login-container::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 15%;
+    width: 70%;
+    height: 1px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--cyan),
+        var(--blue),
+        transparent
+    );
+
+    opacity: 0.8;
+}
+
+.form-box::after,
+.login-container::after {
+    content: "";
+    position: absolute;
+    top: -100%;
+    left: -50%;
+    width: 40%;
+    height: 300%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.035),
+        transparent
+    );
+
+    transform: rotate(25deg);
+    pointer-events: none;
+    animation: cardShine 9s ease-in-out infinite;
+}
+
+@keyframes cardEnter {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(35px) scale(0.97);
+        filter: blur(8px);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+    }
+}
+
+@keyframes cardShine {
+    0%, 65% {
+        left: -60%;
+    }
+
+    100% {
+        left: 150%;
     }
 }
 
 /* ==========================================
-   ロゴ・見出し
+   4. ロゴ・タイトル
 ========================================== */
 
 .logo {
-    color: #55aaff;
+    position: relative;
+    color: var(--cyan);
+
     font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 4px;
+    font-weight: 900;
+    letter-spacing: 5px;
     text-align: center;
-    margin-bottom: 25px;
+
+    margin-bottom: 28px;
+
+    text-shadow: 0 0 18px rgba(56, 229, 255, 0.5);
+
+    animation: logoGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes logoGlow {
+    from {
+        text-shadow: 0 0 8px rgba(56, 229, 255, 0.2);
+    }
+
+    to {
+        text-shadow: 0 0 20px rgba(56, 229, 255, 0.65);
+    }
 }
 
 h1 {
     color: #ffffff;
-    font-size: 27px;
+    font-size: 28px;
     font-weight: 800;
     text-align: center;
-    margin-bottom: 12px;
+    letter-spacing: 1px;
+
+    margin-bottom: 14px;
 }
 
 h2 {
@@ -85,15 +252,16 @@ h2 {
 }
 
 .subtitle {
-    color: #9baac2;
+    color: var(--muted);
     font-size: 12px;
-    line-height: 1.9;
+    line-height: 2;
+
     text-align: center;
-    margin-bottom: 28px;
+    margin-bottom: 30px;
 }
 
 /* ==========================================
-   フォーム共通
+   5. フォーム
 ========================================== */
 
 form {
@@ -102,56 +270,79 @@ form {
 
 label {
     display: block;
-    color: #cbd7ea;
+    color: #c5d8f2;
+
     font-size: 12px;
-    font-weight: 600;
-    margin-bottom: 9px;
+    font-weight: 700;
+
+    margin-bottom: 10px;
 }
 
 input,
 select {
     width: 100%;
-    height: 46px;
-    padding: 0 14px;
+    height: 49px;
+
+    padding: 0 15px;
+
     color: #ffffff;
-    background: #0b1425;
-    border: 1px solid #293b58;
-    border-radius: 9px;
+    background: rgba(4, 13, 29, 0.8);
+
+    border: 1px solid rgba(106, 154, 215, 0.25);
+    border-radius: 10px;
+
     outline: none;
+    font-family: inherit;
     font-size: 13px;
-    transition: 0.25s ease;
+
+    transition:
+        border-color 0.3s ease,
+        box-shadow 0.3s ease,
+        background 0.3s ease,
+        transform 0.3s ease;
 }
 
 input::placeholder {
-    color: #65758e;
+    color: #627895;
+}
+
+input:hover,
+select:hover {
+    border-color: rgba(56, 229, 255, 0.5);
 }
 
 input:focus,
 select:focus {
-    border-color: #45a5ff;
-    box-shadow: 0 0 0 3px rgba(69, 165, 255, 0.13);
+    background: rgba(8, 24, 48, 0.95);
+    border-color: var(--cyan);
+
+    box-shadow:
+        0 0 0 3px rgba(56, 229, 255, 0.1),
+        0 0 22px rgba(56, 229, 255, 0.12);
+
+    transform: translateY(-2px);
 }
 
 input:disabled,
 select:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
 }
 
 /* ==========================================
-   新規登録画面
+   6. 新規登録画面
 ========================================== */
 
 .form-box form > label {
-    margin-top: 17px;
+    margin-top: 18px;
 }
 
 .form-box form > input {
-    margin-bottom: 4px;
+    margin-bottom: 5px;
 }
 
 .password-group {
-    margin-top: 20px;
+    margin-top: 22px;
 }
 
 .password-row {
@@ -175,91 +366,142 @@ select:disabled {
 
 .password-hint {
     display: block;
-    color: #8495ae;
+    color: #8299b9;
     font-size: 10px;
-    line-height: 1.7;
-    margin-top: 9px;
+    line-height: 1.8;
+    margin-top: 10px;
 }
 
 /* ==========================================
-   ボタン
+   7. ボタン共通
 ========================================== */
 
 button {
+    position: relative;
+    overflow: hidden;
+
     width: 100%;
-    min-height: 47px;
-    margin-top: 25px;
-    border: none;
-    border-radius: 9px;
-    color: #ffffff;
-    background: linear-gradient(135deg, #1685ee, #2860d8);
+    min-height: 49px;
+
+    margin-top: 27px;
+    padding: 13px;
+
+    color: white;
+
+    background: linear-gradient(
+        110deg,
+        #1479e7,
+        #315ce8,
+        #7457ef
+    );
+
+    background-size: 200% 100%;
+
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: 1px;
+
     cursor: pointer;
-    transition: 0.25s ease;
+
+    box-shadow: 0 8px 25px rgba(39, 108, 237, 0.2);
+
+    transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease,
+        background-position 0.5s ease;
+}
+
+button::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+
+    width: 60%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.3),
+        transparent
+    );
+
+    transform: skewX(-25deg);
+    transition: left 0.6s ease;
 }
 
 button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 22px rgba(30, 120, 230, 0.3);
-    filter: brightness(1.12);
+    transform: translateY(-4px);
+    background-position: 100% 0;
+
+    box-shadow:
+        0 12px 35px rgba(39, 108, 237, 0.4),
+        0 0 20px rgba(56, 165, 255, 0.15);
+}
+
+button:hover::before {
+    left: 150%;
 }
 
 button:active {
-    transform: scale(0.98);
+    transform: translateY(-1px) scale(0.98);
 }
 
 /* ==========================================
-   リンク
+   8. リンク
 ========================================== */
 
 .links,
 .login-links {
     text-align: center;
-    margin-top: 25px;
+    margin-top: 26px;
 }
 
 .links a,
 .login-links a {
-    color: #55adff;
+    position: relative;
+    display: inline-block;
+
+    color: var(--cyan);
     text-decoration: none;
+
     font-size: 12px;
-    transition: 0.2s ease;
+    font-weight: 600;
+
+    transition:
+        color 0.3s ease,
+        text-shadow 0.3s ease,
+        transform 0.3s ease;
 }
 
 .links a:hover,
 .login-links a:hover {
-    color: #9bd1ff;
-    text-decoration: underline;
+    color: #ffffff;
+    text-shadow: 0 0 12px var(--cyan);
+    transform: translateY(-2px);
 }
 
 .login-links p {
-    color: #9baac2;
+    color: var(--muted);
     font-size: 12px;
-    line-height: 2;
+    line-height: 2.2;
     margin-top: 12px;
 }
 
 /* ==========================================
-   ログイン画面
+   9. ログイン画面
 ========================================== */
 
-.login-container {
-    background: rgba(17, 27, 47, 0.94);
-    border: 1px solid rgba(120, 160, 220, 0.18);
-    border-radius: 18px;
-    padding: 38px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(15px);
-    animation: cardAppear 0.6s ease;
-}
-
 .login-container h1 {
-    margin-bottom: 28px;
+    margin-bottom: 30px;
 }
 
 .form-group {
-    margin-bottom: 20px;
+    margin-bottom: 21px;
 }
 
 .form-group input {
@@ -271,23 +513,40 @@ button:active {
 }
 
 /* ==========================================
-   エラーメッセージ
+   10. エラーメッセージ
 ========================================== */
 
 .notice {
-    background: rgba(255, 80, 80, 0.1);
-    border: 1px solid rgba(255, 80, 80, 0.4);
-    border-radius: 8px;
-    padding: 12px;
-    color: #ff9292;
+    padding: 13px;
+    margin-bottom: 20px;
+
+    color: #ff9da9;
+    background: rgba(255, 66, 101, 0.1);
+
+    border: 1px solid rgba(255, 66, 101, 0.35);
+    border-radius: 10px;
+
     font-size: 12px;
-    line-height: 1.7;
-    margin-bottom: 18px;
+    line-height: 1.8;
     text-align: center;
+
+    animation: noticeEnter 0.4s ease;
+}
+
+@keyframes noticeEnter {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ==========================================
-   マイページ
+   11. マイページ
 ========================================== */
 
 .mypage {
@@ -295,49 +554,93 @@ button:active {
 }
 
 .success-icon {
-    width: 65px;
-    height: 65px;
-    margin: 0 auto 20px;
+    width: 75px;
+    height: 75px;
+
     display: flex;
     justify-content: center;
     align-items: center;
+
+    margin: 0 auto 22px;
+
+    border: 2px solid var(--green);
     border-radius: 50%;
-    background: rgba(35, 210, 140, 0.12);
-    border: 2px solid #25d99a;
-    color: #25d99a;
-    font-size: 34px;
+
+    color: var(--green);
+    background: rgba(57, 230, 160, 0.1);
+
+    font-size: 38px;
     font-weight: 800;
-    box-shadow: 0 0 25px rgba(35, 210, 140, 0.15);
-    animation: successAppear 0.5s ease;
+
+    box-shadow:
+        0 0 0 8px rgba(57, 230, 160, 0.04),
+        0 0 30px rgba(57, 230, 160, 0.18);
+
+    animation: successPop 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes successAppear {
-    from {
+@keyframes successPop {
+    0% {
         opacity: 0;
-        transform: scale(0.6);
+        transform: scale(0.3) rotate(-30deg);
     }
 
-    to {
+    70% {
+        transform: scale(1.15) rotate(5deg);
+    }
+
+    100% {
         opacity: 1;
-        transform: scale(1);
+        transform: scale(1) rotate(0);
     }
 }
 
 .user-card {
-    margin-top: 25px;
+    margin-top: 28px;
     padding: 20px;
-    background: #0b1425;
-    border: 1px solid #293b58;
-    border-radius: 12px;
+
+    background: rgba(5, 15, 33, 0.7);
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
     text-align: left;
 }
 
 .user-item {
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    padding: 13px 0;
+    gap: 8px;
+
+    padding: 14px 0;
+
     border-bottom: 1px solid rgba(120, 160, 220, 0.12);
+
+    animation: itemEnter 0.6s ease both;
+}
+
+.user-item:nth-child(1) {
+    animation-delay: 0.1s;
+}
+
+.user-item:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.user-item:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+@keyframes itemEnter {
+    from {
+        opacity: 0;
+        transform: translateX(-12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 .user-item:last-child {
@@ -345,56 +648,82 @@ button:active {
 }
 
 .user-item span {
-    color: #7e91ad;
+    color: #7e9aba;
     font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2px;
+    font-weight: 800;
+    letter-spacing: 3px;
 }
 
 .user-item strong {
-    color: #e8f2ff;
+    color: #eaf5ff;
     font-size: 15px;
     word-break: break-word;
 }
 
 .security-status {
-    margin: 22px 0;
-    padding: 12px;
-    border-radius: 8px;
-    background: rgba(35, 210, 140, 0.08);
-    color: #49dfa9;
+    margin: 23px 0;
+    padding: 14px;
+
+    color: var(--green);
+    background: rgba(57, 230, 160, 0.07);
+
+    border: 1px solid rgba(57, 230, 160, 0.2);
+    border-radius: 10px;
+
     font-size: 12px;
+
+    animation: statusPulse 3s ease-in-out infinite;
 }
 
 .security-status span {
-    margin-right: 6px;
+    margin-right: 7px;
+}
+
+@keyframes statusPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 rgba(57, 230, 160, 0);
+    }
+
+    50% {
+        box-shadow: 0 0 18px rgba(57, 230, 160, 0.12);
+    }
 }
 
 /* ==========================================
-   マイページのボタン・リンク
+   12. マイページのリンクボタン
 ========================================== */
 
 .button-link,
 .lesson-links .btn {
+    position: relative;
     display: block;
+    overflow: hidden;
+
     width: 100%;
-    padding: 14px;
-    margin-top: 15px;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #1685ee, #2860d8);
-    color: #ffffff;
+    padding: 15px;
+    margin-top: 14px;
+
+    color: white;
+    background: linear-gradient(110deg, #1479e7, #315ce8, #7457ef);
+    background-size: 200% 100%;
+
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     text-decoration: none;
     text-align: center;
-    transition: 0.25s ease;
+
+    transition: 0.3s ease;
 }
 
 .button-link:hover,
 .lesson-links .btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 22px rgba(30, 120, 230, 0.3);
-    filter: brightness(1.12);
+    transform: translateY(-4px);
+    background-position: 100% 0;
+
+    box-shadow: 0 12px 30px rgba(39, 108, 237, 0.35);
 }
 
 .lesson-links {
@@ -402,26 +731,54 @@ button:active {
 }
 
 /* ==========================================
-   演出1：授業用ランサムウェア風警告画面
+   13. 演出1：ランサムウェア風警告
 ========================================== */
 
 .demo-warning {
-    background: #210d12;
+    position: relative;
+    overflow: hidden;
+
+    padding: 25px;
+    margin-bottom: 25px;
+
+    background: linear-gradient(145deg, #260b13, #12070c);
+
     border: 1px solid #ff263c;
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 22px;
-    box-shadow: 0 0 30px rgba(255, 25, 55, 0.25);
-    animation: warningAppear 0.5s ease;
+    border-radius: 13px;
+
     text-align: center;
+
+    box-shadow:
+        0 0 30px rgba(255, 25, 55, 0.2),
+        inset 0 0 25px rgba(255, 25, 55, 0.05);
+
+    animation: warningAppear 0.7s ease;
+}
+
+.demo-warning::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(255, 40, 60, 0.025) 4px
+    );
+
+    pointer-events: none;
 }
 
 .demo-warning-title {
     color: #ff526c;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 900;
     letter-spacing: 4px;
-    margin-bottom: 18px;
+
+    margin-bottom: 20px;
+
+    animation: warningBlink 1.8s infinite;
 }
 
 .demo-warning h2 {
@@ -439,10 +796,12 @@ button:active {
 
 .demo-warning .danger-text {
     color: #ff354f;
-    font-size: 17px;
-    font-weight: 800;
+    font-size: 16px;
+    font-weight: 900;
     line-height: 1.8;
+
     margin: 18px 0;
+
     text-shadow: 0 0 12px rgba(255, 38, 60, 0.35);
 }
 
@@ -451,35 +810,55 @@ button:active {
     font-size: 9px;
     letter-spacing: 2px;
     margin-top: 25px;
-    text-align: center;
 }
 
 @keyframes warningAppear {
     from {
         opacity: 0;
-        transform: scale(0.95);
+        transform: scale(0.94);
+        filter: blur(5px);
     }
 
     to {
         opacity: 1;
         transform: scale(1);
+        filter: blur(0);
+    }
+}
+
+@keyframes warningBlink {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.55;
     }
 }
 
 /* ==========================================
-   演出2：赤黒い警告画面
+   14. 演出2：赤黒い警告画面
 ========================================== */
 
 body.demo-red-mode {
     background:
-        radial-gradient(circle at center, #4a080e, transparent 65%),
-        #080000;
+        radial-gradient(ellipse at center, rgba(180, 0, 30, 0.25), transparent 65%),
+        #070307;
+}
+
+.demo-red-mode::before {
+    background-image:
+        linear-gradient(rgba(255, 30, 60, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 30, 60, 0.045) 1px, transparent 1px);
 }
 
 .demo-red-mode .login-container {
-    background: rgba(25, 4, 8, 0.97);
-    border: 1px solid #a51c2d;
-    box-shadow: 0 0 40px rgba(255, 0, 30, 0.2);
+    background: rgba(25, 4, 10, 0.94);
+    border-color: rgba(255, 38, 60, 0.4);
+
+    box-shadow:
+        0 25px 80px rgba(0, 0, 0, 0.6),
+        0 0 45px rgba(255, 0, 30, 0.15);
 }
 
 .demo-red-mode h1 {
@@ -497,15 +876,15 @@ body.demo-red-mode {
 
 .demo-red-mode input:focus {
     border-color: #ff354f;
-    box-shadow: 0 0 0 3px rgba(255, 53, 79, 0.15);
+    box-shadow: 0 0 18px rgba(255, 53, 79, 0.2);
 }
 
 .demo-red-mode .login-button {
-    background: linear-gradient(135deg, #c51d35, #720b1b);
+    background: linear-gradient(110deg, #c51d35, #720b1b);
 }
 
 .demo-red-mode .login-button:hover {
-    box-shadow: 0 0 20px rgba(255, 30, 60, 0.3);
+    box-shadow: 0 0 25px rgba(255, 30, 60, 0.3);
 }
 
 .demo-red-mode .login-links a {
@@ -513,17 +892,21 @@ body.demo-red-mode {
 }
 
 .demo-message {
-    padding: 16px;
-    margin-bottom: 25px;
-    border: 1px solid #ff263c;
-    border-radius: 9px;
-    background: rgba(160, 0, 20, 0.2);
+    padding: 17px;
+    margin-bottom: 27px;
+
     color: #ff526c;
+    background: rgba(160, 0, 20, 0.17);
+
+    border: 1px solid #ff263c;
+    border-radius: 10px;
+
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 900;
     letter-spacing: 3px;
     text-align: center;
-    animation: redPulse 1.5s infinite alternate;
+
+    animation: redPulse 1.6s ease-in-out infinite alternate;
 }
 
 @keyframes redPulse {
@@ -532,24 +915,50 @@ body.demo-red-mode {
     }
 
     to {
-        box-shadow: 0 0 22px rgba(255, 0, 30, 0.35);
+        box-shadow: 0 0 25px rgba(255, 0, 30, 0.35);
     }
 }
 
 /* ==========================================
-   演出3：文字化け風の警告
+   15. 演出3：グリッチ風警告
 ========================================== */
 
 .demo-glitch-notice {
     position: relative;
     overflow: hidden;
-    padding: 22px;
+
+    padding: 23px;
     margin-bottom: 25px;
-    border: 1px solid #ff3c65;
-    border-radius: 10px;
+
     background: #190b18;
+
+    border: 1px solid #ff3c65;
+    border-radius: 11px;
+
     text-align: center;
-    animation: glitchAppear 0.5s ease;
+
+    box-shadow: 0 0 25px rgba(255, 30, 100, 0.12);
+
+    animation: glitchAppear 0.6s ease;
+}
+
+.demo-glitch-notice::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+
+    width: 100%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 50, 120, 0.1),
+        transparent
+    );
+
+    animation: glitchScan 3s infinite;
 }
 
 .demo-glitch-notice h2 {
@@ -568,20 +977,32 @@ body.demo-red-mode {
 @keyframes glitchAppear {
     0% {
         opacity: 0;
-        transform: translateX(-8px);
+        transform: translateX(-10px);
+        filter: blur(3px);
     }
 
-    25% {
+    30% {
         transform: translateX(5px);
     }
 
-    50% {
+    60% {
         transform: translateX(-3px);
     }
 
     100% {
         opacity: 1;
         transform: translateX(0);
+        filter: blur(0);
+    }
+}
+
+@keyframes glitchScan {
+    0%, 65% {
+        left: -100%;
+    }
+
+    100% {
+        left: 100%;
     }
 }
 
@@ -603,12 +1024,36 @@ body.demo-red-mode {
 }
 
 /* ==========================================
-   レスポンシブ対応
+   16. キーボード操作・アクセシビリティ
+========================================== */
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 4px;
+}
+
+/* アニメーションを控えたい端末への配慮 */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ==========================================
+   17. スマートフォン対応
 ========================================== */
 
 @media (max-width: 600px) {
     body {
-        padding: 15px;
+        padding: 16px;
         align-items: flex-start;
     }
 
@@ -621,20 +1066,25 @@ body.demo-red-mode {
 
     .form-box,
     .login-container {
-        padding: 25px 20px;
-        border-radius: 14px;
+        padding: 28px 21px;
+        border-radius: 17px;
     }
 
     h1 {
-        font-size: 23px;
+        font-size: 24px;
+    }
+
+    .logo {
+        font-size: 10px;
+        letter-spacing: 4px;
     }
 
     .demo-warning {
-        padding: 18px;
+        padding: 19px;
     }
 
     .demo-warning .danger-text {
-        font-size: 15px;
+        font-size: 14px;
     }
 
     .password-row {
@@ -647,5 +1097,34 @@ body.demo-red-mode {
 
     .password-row .course-select {
         flex-basis: 72px;
+    }
+
+    input,
+    select {
+        height: 46px;
+        font-size: 12px;
+    }
+}
+
+/* ==========================================
+   18. 小型スマートフォン
+========================================== */
+
+@media (max-width: 360px) {
+    .form-box,
+    .login-container {
+        padding: 23px 15px;
+    }
+
+    .password-row .prefix-select {
+        flex-basis: 48px;
+    }
+
+    .password-row .course-select {
+        flex-basis: 65px;
+    }
+
+    h1 {
+        font-size: 22px;
     }
 }
