@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SQL Injection Lab</title>
-    <link rel="stylesheet" href="/static/css/sqli.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sqli.css') }}">
 </head>
 <body>
 
@@ -13,7 +12,7 @@
 
     <header>
         <div class="lab-logo">CYBER SECURITY LAB</div>
-        <a href="/">ログイン画面へ戻る</a>
+        <a href="{{ url_for('index') }}">ログイン画面へ戻る</a>
     </header>
 
     <main>
@@ -32,21 +31,31 @@
 
             <h2>架空のログイン画面</h2>
 
-            <form method="POST">
+            <form method="POST" action="{{ url_for('sqli') }}">
 
-                <label>ユーザ名</label>
-                <input type="text" name="username"
-                       placeholder="student01" required>
+                <label for="sqli-username">ユーザ名</label>
+                <input
+                    id="sqli-username"
+                    type="text"
+                    name="username"
+                    placeholder="student01"
+                    required
+                >
 
-                <label>パスワード</label>
-                <input type="text" name="password"
-                       placeholder="demo123" required>
+                <label for="sqli-password">パスワード</label>
+                <input
+                    id="sqli-password"
+                    type="text"
+                    name="password"
+                    placeholder="demo123"
+                    required
+                >
 
-                <label>処理方式</label>
+                <label for="sqli-mode">処理方式</label>
 
-                <select name="mode">
-                    <option value="safe">安全なSQL処理</option>
-                    <option value="vulnerable">脆弱なSQL処理（実験用）</option>
+                <select id="sqli-mode" name="mode">
+                    <option value="safe" {% if mode != "vulnerable" %}selected{% endif %}>安全なSQL処理</option>
+                    <option value="vulnerable" {% if mode == "vulnerable" %}selected{% endif %}>脆弱なSQL処理（実験用）</option>
                 </select>
 
                 <button type="submit">ログインを実行</button>
@@ -55,7 +64,7 @@
 
         </section>
 
-        {% if result is not none %}
+        {% if error or result is not none %}
 
         <section class="result-card">
 
@@ -73,7 +82,11 @@
 
             <h3>データベースからの応答</h3>
 
-            {% if result is string %}
+            {% if error %}
+
+                <p class="error">{{ error }}</p>
+
+            {% elif result is string %}
 
                 <p class="error">{{ result }}</p>
 
