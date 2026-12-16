@@ -15,52 +15,57 @@
 
     <div class="login-container">
 
-{% if demo_effect == 1 %}
-<div class="demo-warning">
+        <!-- 演出1：ランサムウェア風の警告 -->
+        {% if demo_effect == 1 %}
 
-    <div class="demo-warning-title">
-        SECURITY NOTICE
-    </div>
+        <div class="demo-warning">
 
-    <h2>
-        授業用セキュリティ演出
-    </h2>
+            <div class="demo-warning-title">
+                SECURITY NOTICE
+            </div>
 
-    <p class="warning-description">
-        これはランサムウェアを模した架空の警告画面です。
-        実際のファイルやデータには何も変更を加えていません。
-    </p>
+            <h2>
+                授業用セキュリティ演出
+            </h2>
 
-    <p class="danger-text">
-        データを暗号化しました。
-    </p>
+            <p class="warning-description">
+                これはランサムウェアを模した架空の警告画面です。
+                実際のファイルやデータには何も変更を加えていません。
+            </p>
 
-    <p class="danger-text">
-        暗号化を解除するには百万円用意してください。
-    </p>
+            <p class="danger-text">
+                データを暗号化しました。
+            </p>
 
-    <p class="demo-small">
-        授業用です
-    </p>
+            <p class="danger-text">
+                暗号化を解除するには百万円用意してください。
+            </p>
 
-</div>
-{% endif %}
+            <p class="demo-small">
+                授業用です
+            </p>
 
+        </div>
 
-        {% elif demo_effect == 3 %}
         <!-- 演出3：文字化け風の警告 -->
+        {% elif demo_effect == 3 %}
+
         <div class="demo-glitch-notice">
             <h2>WARNING SYSTEM ERROR</h2>
             <p>システムに異常が発生しました。</p>
             <p>データの安全性を確認してください。</p>
             <p>授業用の架空の演出です。</p>
         </div>
+
         {% endif %}
 
+        <!-- 演出2：赤黒い画面 -->
         {% if demo_effect == 2 %}
+
         <div class="demo-message">
             SECURITY WARNING
         </div>
+
         {% endif %}
 
         <h1>ログイン</h1>
@@ -103,9 +108,11 @@
             <button type="submit" class="login-button">
                 ログイン
             </button>
+
         </form>
 
         <div class="login-links">
+
             <p>
                 アカウントをお持ちでない方は
                 <a href="{{ url_for('register') }}">新規登録</a>
@@ -116,10 +123,12 @@
                     SQLインジェクション体験はこちら
                 </a>
             </p>
+
         </div>
 
     </div>
 
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
 </body>
 </html>
