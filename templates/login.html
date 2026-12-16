@@ -4,112 +4,113 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Security Login</title>
+    <title>ログイン</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/login.css') }}">
 </head>
 
-<body
-    class="{% if demo_effect == 2 %}demo-red-mode{% endif %}"
-    data-demo-effect="{{ demo_effect if demo_effect else 0 }}"
->
+<body class="{% if demo_effect == 2 %}demo-red-mode{% endif %}"
+      data-demo-effect="{{ demo_effect if demo_effect else '' }}">
 
-<div class="container">
-
-    <div class="form-box">
-
-        <div class="logo">情科生徒ログイン</div>
-
-        <h1>ログイン</h1>
-
-        <p class="subtitle">
-            アカウントにログインしてください
-        </p>
+    <div class="login-container">
 
         {% if demo_effect == 1 %}
+        <!-- 演出1：ランサムウェア風の警告画面 -->
         <div class="demo-warning">
-            <div class="demo-warning-title">
-                SECURITY NOTICE
-            </div>
+            <h1>SECURITY NOTICE</h1>
 
             <h2>授業用セキュリティ演出</h2>
 
-            <p>
+            <p class="warning-message">
                 これはランサムウェアを模した架空の警告画面です。
                 実際のファイルやデータには何も変更を加えていません。
             </p>
 
-            <div class="demo-warning-status">
-                SIMULATION MODE : ACTIVE
-            </div>
+            <h2 class="danger-text">
+                データを暗号化しました。
+            </h2>
+
+            <h2 class="danger-text">
+                暗号化を解除するには百万円用意してください。
+            </h2>
+
+            <p class="demo-small">授業用です</p>
         </div>
-        {% endif %}
 
-        {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <div class="notice">{{ message }}</div>
-        {% endfor %}
-        {% endwith %}
-
-        {% if demo_effect == 3 %}
+        {% elif demo_effect == 3 %}
+        <!-- 演出3：文字化け風の警告 -->
         <div class="demo-glitch-notice">
-            ※授業用の文字化け演出です。入力内容は変更されません。
+            <h2>WARNING SYSTEM ERROR</h2>
+            <p>システムに異常が発生しました。</p>
+            <p>データの安全性を確認してください。</p>
+            <p>授業用の架空の演出です。</p>
         </div>
         {% endif %}
+
+        {% if demo_effect == 2 %}
+        <div class="demo-message">
+            SECURITY WARNING
+        </div>
+        {% endif %}
+
+        <h1>ログイン</h1>
 
         <form action="{{ url_for('login') }}" method="POST">
 
-            <label>名前</label>
-            <input
-                type="text"
-                name="name"
-                placeholder="名前"
-                required
-            >
+            <div class="form-group">
+                <label for="name">名前</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="名前を入力してください"
+                    required
+                >
+            </div>
 
-            <label>ユーザID</label>
-            <input
-                type="text"
-                name="user_id"
-                placeholder="User ID"
-                required
-            >
+            <div class="form-group">
+                <label for="user_id">ユーザーID</label>
+                <input
+                    type="text"
+                    id="user_id"
+                    name="user_id"
+                    placeholder="ユーザーIDを入力してください"
+                    required
+                >
+            </div>
 
-            <label>パスワード</label>
-            <input
-                type="password"
-                name="password"
-                placeholder="Password"
-                required
-            >
+            <div class="form-group">
+                <label for="password">パスワード</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="パスワードを入力してください"
+                    required
+                >
+            </div>
 
-            <button type="submit">ログイン</button>
-
+            <button type="submit" class="login-button">
+                ログイン
+            </button>
         </form>
 
-        <div class="links">
-            <a href="{{ url_for('register') }}">
-                新規アカウント登録
-            </a>
-        </div>
+        <div class="login-links">
+            <p>
+                アカウントをお持ちでない方は
+                <a href="{{ url_for('register') }}">新規登録</a>
+            </p>
 
-        <div class="lab-link">
-            <a href="{{ url_for('sqli') }}">
-                SQLインジェクション体験はこちら →
-            </a>
+            <p>
+                <a href="{{ url_for('sqli') }}">
+                    SQLインジェクション体験はこちら
+                </a>
+            </p>
         </div>
-
-        {% if demo_effect %}
-        <div class="demo-footer">
-            INFORMATION SECURITY CLASS / DEMONSTRATION
-        </div>
-        {% endif %}
 
     </div>
 
-</div>
-
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
-
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>
