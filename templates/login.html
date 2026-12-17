@@ -47,17 +47,59 @@
 
         </div>
 
+
         <!-- 演出3：文字化け風の警告 -->
         {% elif demo_effect == 3 %}
 
         <div class="demo-glitch-notice">
-            <h2>WARNING SYSTEM ERROR</h2>
-            <p>システムに異常が発生しました。</p>
-            <p>データの安全性を確認してください。</p>
-            <p>授業用の架空の演出です。</p>
+
+            <div class="demo-warning-title">
+                SYSTEM ERROR // WARNING
+            </div>
+
+            <h2>
+                システム異常検知
+            </h2>
+
+            <div class="glitch-container">
+
+                <p class="glitch-text">
+                    繧ｷ繧ｹ繝・Β縺ｫ逡・常縺悟・逶ｮ縺励∪縺励◆
+                </p>
+
+                <p class="glitch-text">
+                    繝・・繧ｿ縺ｮ險ｭ螳壹′豁｣蟶・↓隱ｭ縺ｿ霎ｼ繧√∪縺帙ｓ
+                </p>
+
+                <p class="glitch-text">
+                    ERROR: 0x0000FFFF
+                </p>
+
+                <p class="glitch-text">
+                    SYSTEM FAILURE...
+                </p>
+
+            </div>
+
+            <div class="glitch-divider"></div>
+
+            <p class="glitch-danger">
+                WARNING : SYSTEM DATA CORRUPTED
+            </p>
+
+            <p class="glitch-description">
+                システムに異常が発生したように見せる
+                授業用の架空の演出です。
+            </p>
+
+            <p class="demo-small">
+                ※ 実際のデータやファイルは破損していません。
+            </p>
+
         </div>
 
         {% endif %}
+
 
         <!-- 演出2：赤黒い画面 -->
         {% if demo_effect == 2 %}
@@ -68,6 +110,8 @@
 
         {% endif %}
 
+
+        <!-- ログイン画面 -->
         <h1>ログイン</h1>
 
         <form action="{{ url_for('login') }}" method="POST">
@@ -111,6 +155,8 @@
 
         </form>
 
+
+        <!-- 各種リンク -->
         <div class="login-links">
 
             <p>
@@ -127,6 +173,7 @@
         </div>
 
     </div>
+
 
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
