@@ -37,108 +37,136 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // ======================================
-    // 演出3：画面の文字化け
+    // 演出3：サイト全体の文字化け
     // ======================================
 
     const effect = document.body.dataset.demoEffect;
 
     if (effect === "3") {
 
-        const target = document.querySelector(".form-box");
+        const garbleCharacters = [
+            "縺", "繧", "譁", "蜿", "逕",
+            "莠", "繝", "譛", "縲", "謨",
+            "蟄", "驛", "蜊", "謾", "譫",
+            "ｽ", "ｯ", "∫", "ｭ", "�"
+        ];
 
-        if (target) {
+        // 文字化け変換関数
+        function garbleText(originalText) {
 
-            const garbleCharacters = [
-                "縺", "繧", "譁", "蜿", "逕",
-                "莠", "繝", "譛", "縲", "謨",
-                "蟄", "驛", "蜊", "謾", "譫"
-            ];
+            let result = "";
 
-            // 入力欄の値は対象外にする
-            const walker = document.createTreeWalker(
-                target,
-                NodeFilter.SHOW_TEXT
-            );
+            for (const character of originalText) {
 
-            const textNodes = [];
-
-            while (walker.nextNode()) {
-
-                const node = walker.currentNode;
-
+                // 空白・改行・数字・英字・記号は維持
                 if (
-                    node.parentElement &&
-                    !["SCRIPT", "STYLE"].includes(
-                        node.parentElement.tagName
-                    )
+                    /\s/.test(character) ||
+                    /[a-zA-Z0-9]/.test(character)
                 ) {
-                    textNodes.push(node);
+                    result += character;
+                } else {
+
+                    const randomIndex = Math.floor(
+                        Math.random() * garbleCharacters.length
+                    );
+
+                    result += garbleCharacters[randomIndex];
+
                 }
 
             }
 
-            textNodes.forEach((node) => {
+            return result;
+        }
 
-                const originalText = node.textContent;
 
-                if (!originalText.trim()) {
-                    return;
-                }
+        // ======================================
+        // ページ全体のテキストを取得
+        // ======================================
 
-                let result = "";
+        const walker = document.createTreeWalker(
+            document.body,
+            NodeFilter.SHOW_TEXT
+        );
 
-                for (const character of originalText) {
+        const textNodes = [];
 
-                    if (/\s/.test(character)) {
-                        result += character;
-                    } else {
-                        const randomIndex = Math.floor(
-                            Math.random() * garbleCharacters.length
-                        );
+        while (walker.nextNode()) {
 
-                        result += garbleCharacters[randomIndex];
-                    }
+            const node = walker.currentNode;
+            const parent = node.parentElement;
 
-                }
+            if (!parent) {
+                continue;
+            }
 
-                node.textContent = result;
+            // 対象外の要素
+            const excludedElements = [
+                "SCRIPT",
+                "STYLE",
+                "NOSCRIPT",
+                "TEXTAREA"
+            ];
 
-                if (node.parentElement) {
-                    node.parentElement.classList.add("garbled-text");
-                }
+            if (excludedElements.includes(parent.tagName)) {
+                continue;
+            }
 
-            });
+            // 入力欄などの内部テキストは変更しない
+            if (
+                parent.closest(
+                    "input, textarea, select, option"
+                )
+            ) {
+                continue;
+            }
 
-            // 入力欄のプレースホルダーだけを見た目上変更
-            const placeholders = target.querySelectorAll(
-                "input[placeholder]"
-            );
-
-            placeholders.forEach((input) => {
-
-                const original = input.placeholder;
-
-                let garbled = "";
-
-                for (const character of original) {
-
-                    if (/\s/.test(character)) {
-                        garbled += character;
-                    } else {
-                        const randomIndex = Math.floor(
-                            Math.random() * garbleCharacters.length
-                        );
-
-                        garbled += garbleCharacters[randomIndex];
-                    }
-
-                }
-
-                input.placeholder = garbled;
-
-            });
+            textNodes.push(node);
 
         }
+
+
+        // ======================================
+        // 取得した文字を文字化けさせる
+        // ======================================
+
+        textNodes.forEach((node) => {
+
+            const originalText = node.textContent;
+
+            if (!originalText.trim()) {
+                return;
+            }
+
+            node.textContent = garbleText(originalText);
+
+            if (node.parentElement) {
+                node.parentElement.classList.add("garbled-text");
+            }
+
+        });
+
+
+        // ======================================
+        // プレースホルダーも文字化け
+        // ======================================
+
+        const placeholders = document.querySelectorAll(
+            "input[placeholder], textarea[placeholder]"
+        );
+
+        placeholders.forEach((input) => {
+
+            input.placeholder = garbleText(input.placeholder);
+
+        });
+
+
+        // ======================================
+        // ページタイトルも文字化け
+        // ======================================
+
+        document.title = garbleText(document.title);
 
     }
 
