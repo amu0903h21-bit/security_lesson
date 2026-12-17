@@ -711,16 +711,3 @@ def admin_logout():
     return redirect(url_for("admin_login"))
 
 
-# ==========================================
-# ローカル起動
-# ==========================================
-
-if __name__ == "__main__":
-
-    init_lab_db()
-
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=False
-    )
