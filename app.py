@@ -92,9 +92,12 @@ def build_register_password(form):
 # ==========================================
 
 def get_db():
+    raw_port = os.environ.get("DB_PORT", "3306")
+    port = int(raw_port) if str(raw_port).strip() else 3306
+
     return mysql.connector.connect(
         host=os.environ.get("DB_HOST"),
-        port=int(os.environ.get("DB_PORT", 3306)),
+        port=port,
         user=os.environ.get("DB_USER"),
         password=os.environ.get("DB_PASSWORD"),
         database=os.environ.get("DB_NAME"),
@@ -269,10 +272,13 @@ def login():
 
     name_hash = hash_name(name)
 
-    conn = get_db()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
 
     try:
+        conn = get_db()
+        cursor = conn.cursor(dictionary=True)
+
         cursor.execute(
             """
             SELECT
@@ -289,9 +295,15 @@ def login():
 
         user = cursor.fetchone()
 
+    except mysql.connector.Error:
+        flash("データベース接続中にエラーが発生しました。")
+        return redirect(url_for("index"))
+
     finally:
-        cursor.close()
-        conn.close()
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
     if user is None:
         flash("名前またはユーザーIDが正しくありません。")
@@ -352,10 +364,13 @@ def register():
     name_hash = hash_name(name)
     password_hash = generate_password_hash(password)
 
-    conn = get_db()
-    cursor = conn.cursor()
+    conn = None
+    cursor = None
 
     try:
+        conn = get_db()
+        cursor = conn.cursor()
+
         cursor.execute(
             """
             INSERT INTO students (
@@ -382,9 +397,17 @@ def register():
         flash("そのユーザーIDはすでに使用されています。")
         return redirect(url_for("register"))
 
+    except mysql.connector.Error:
+        if conn is not None:
+            conn.rollback()
+        flash("登録処理中にデータベースエラーが発生しました。")
+        return redirect(url_for("register"))
+
     finally:
-        cursor.close()
-        conn.close()
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
     flash("新規登録が完了しました！")
 
@@ -403,10 +426,13 @@ def mypage():
         return redirect(url_for("index"))
 
     # 毎回MySQLを確認し、停止されたユーザーを利用不可にする
-    conn = get_db()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
 
     try:
+        conn = get_db()
+        cursor = conn.cursor(dictionary=True)
+
         cursor.execute(
             """
             SELECT fail_login
@@ -418,9 +444,15 @@ def mypage():
 
         user = cursor.fetchone()
 
+    except mysql.connector.Error:
+        flash("ユーザー状態の確認中にエラーが発生しました。")
+        return redirect(url_for("index"))
+
     finally:
-        cursor.close()
-        conn.close()
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
     if user is None or int(user["fail_login"]) == 1:
         session.clear()
@@ -584,10 +616,13 @@ def admin_login():
 @admin_required
 def admin():
 
-    conn = get_db()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
 
     try:
+        conn = get_db()
+        cursor = conn.cursor(dictionary=True)
+
         cursor.execute(
             """
             SELECT
@@ -602,9 +637,15 @@ def admin():
 
         students = cursor.fetchall()
 
+    except mysql.connector.Error:
+        flash("ユーザー一覧の取得中にエラーが発生しました。")
+        students = []
+
     finally:
-        cursor.close()
-        conn.close()
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
     # 状態をテンプレートで扱いやすいように整数化
     for student in students:
@@ -648,10 +689,13 @@ def admin_update():
         flash("不正な操作です。")
         return redirect(url_for("admin"))
 
-    conn = get_db()
-    cursor = conn.cursor()
+    conn = None
+    cursor = None
 
     try:
+        conn = get_db()
+        cursor = conn.cursor()
+
         # 対象ユーザーが存在するか確認
         cursor.execute(
             "SELECT id FROM students WHERE id = %s",
@@ -682,12 +726,15 @@ def admin_update():
             flash("ログインを許可しました。")
 
     except mysql.connector.Error:
-        conn.rollback()
+        if conn is not None:
+            conn.rollback()
         flash("データベースの更新に失敗しました。")
 
     finally:
-        cursor.close()
-        conn.close()
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
 
     return redirect(url_for("admin"))
 
@@ -711,3 +758,16 @@ def admin_logout():
     return redirect(url_for("admin_login"))
 
 
+# ==========================================
+# ローカル起動
+# ==========================================
+
+if __name__ == "__main__":
+
+    init_lab_db()
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )
